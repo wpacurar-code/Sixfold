@@ -24,3 +24,6 @@ playwright/.cache/
 Thumbs.db
 *.local
 *.log
+
+# TanStack Router generator scratch files
+.tanstack/
