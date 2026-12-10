@@ -1,9 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-export const Route = createFileRoute('/teams/$teamId/card')({
-  component: Placeholder,
-});
+import { CardPage } from '@/features/team-card';
 
-function Placeholder() {
-  return <h2>card</h2>;
-}
+export const Route = createFileRoute('/teams/$teamId/card')({
+  component: CardPage,
+});

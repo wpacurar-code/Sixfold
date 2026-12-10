@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 
 import { ensureGameData, useGameContext } from '@/data/hooks';
 import type { Team } from '@/domain';
+import { TeamDialogs } from '@/features/import-export';
 import {
   CurrentTeamProvider,
   loadTeam,
@@ -42,6 +43,8 @@ function TeamContext({ team }: { team: Team }) {
   return (
     <CurrentTeamProvider team={team} ctx={ctx}>
       <Outlet />
+      {/* Share / Showdown dialogs for every team view (top-bar Share, command palette). */}
+      <TeamDialogs />
     </CurrentTeamProvider>
   );
 }
