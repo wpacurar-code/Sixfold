@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { ErrorPanel } from '@/app/error-panel';
 import { NotFoundPanel } from '@/app/not-found';
 import type { RouterContext } from '@/app/router';
+import { CommandPalette } from '@/features/command-palette';
 import { AppShell } from '@/features/shell';
 import { syncTeamsAcrossTabs, useStorageRecoveryNotice } from '@/features/teams';
 import { UiProvider } from '@/ui';
@@ -41,6 +42,7 @@ function RootLayout() {
           <Outlet />
         </AppShell>
       )}
+      <CommandPalette />
       {Devtools && (
         <Suspense fallback={null}>
           <Devtools />
