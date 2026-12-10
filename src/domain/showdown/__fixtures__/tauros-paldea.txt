@@ -1,0 +1,9 @@
+Bull (Tauros-Paldea-Combat) (M) @ Choice Scarf
+Ability: Intimidate
+Tera Type: Fighting
+EVs: 252 Atk / 4 SpD / 252 Spe
+Jolly Nature
+- Close Combat
+- Earthquake
+- Bulldoze
+- Protect

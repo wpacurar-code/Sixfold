@@ -1,0 +1,18 @@
+   Garchomp   @   Mystery Orb
+Ability: Totally Real
+Level: 150
+Happiness: 0
+Pokeball: Poke Ball
+Gender: F
+Tera Type: Shiny
+EVs: 252 Atk / lots Spe / 4 Foo
+IVs: 30 HP
+Grumpy Nature
+Favourite Food: Berries
+~ Earthquake
+- Hidden Power [Fire]
+- Hidden Power Ice
+- Not A Move
+- Dragon Claw
+- Stone Edge
+- Swords Dance

@@ -12,6 +12,8 @@ export * from './pool/learnable';
 export * from './team/model';
 export * from './team/factory';
 export * from './team/validate';
+export * from './team/battle-form';
+export * from './analysis/matchups';
 export * from './analysis/defense';
 export * from './analysis/offense';
 export * from './analysis/summary';

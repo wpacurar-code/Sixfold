@@ -1,0 +1,11 @@
+Snorlax
+IVs: 28 Atk / 30 Spc
+- Body Slam
+- Earthquake
+- Rest
+- Ice Beam
+
+Gengar
+EVs: 252 HP / 252 Atk / 252 Def / 252 SpA / 252 SpD / 252 Spe
+- Night Shade
+- Hypnosis

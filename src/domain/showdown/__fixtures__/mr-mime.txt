@@ -1,0 +1,8 @@
+Mr. Mime @ Focus Sash
+Ability: Filter
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Psychic
+- Dazzling Gleam
+- Trick Room
+- Protect

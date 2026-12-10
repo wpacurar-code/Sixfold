@@ -1,0 +1,14 @@
+Charizard @ Charizardite X
+Ability: Blaze
+- Flare Blitz
+- Dragon Claw
+
+Charizard-Mega-Y @ Charizardite Y
+Ability: Drought
+- Flamethrower
+- Air Slash
+
+Charizard
+Ability: Solar Power
+Gigantamax: Yes
+- Flamethrower

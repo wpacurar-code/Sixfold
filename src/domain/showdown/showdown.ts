@@ -1,29 +1,414 @@
+import { TYPE_SLUGS, type PokemonEntry, type StatTuple, type TeraType } from '@/data/schema';
 import type { Dataset, GameContext } from '@/domain/context';
-import type { TeamMember } from '@/domain/team/model';
-import { notImplemented } from '@/lib/invariant';
+import { memoizeWeak } from '@/domain/internal/memo';
+import { defaultEvs, defaultIvs, STAT_LABEL_LIST, type StatSystem } from '@/domain/stats/calc';
+import { NATURES } from '@/domain/stats/natures';
+import { isBattleFormSupported } from '@/domain/team/battle-form';
+import {
+  MAX_DV,
+  MAX_IV,
+  MAX_LEVEL,
+  MAX_TEAM_SIZE,
+  type NatureSlug,
+  type TeamMember,
+} from '@/domain/team/model';
+import { typeName } from '@/domain/types/effectiveness';
 
-/** Pokémon Showdown's id normalisation: lowercase, strip everything but a–z and 0–9. */
-export function toID(_text: string): string {
-  return notImplemented('toID');
+/**
+ * Pokémon Showdown's id normalisation: lowercase, strip everything but a–z and 0–9. Diacritics
+ * are folded first, so "Flabébé" and "Pokémon" match their ASCII spellings.
+ */
+export function toID(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '');
 }
+
+export type ParsedMember = Omit<TeamMember, 'uid'>;
 
 export interface ParseResult {
   /** Members without `uid`s — the caller assigns them. */
-  readonly members: readonly Omit<TeamMember, 'uid'>[];
+  readonly members: readonly ParsedMember[];
   /** Human-readable warnings for unrecognised species/moves/items (those lines are skipped). */
   readonly warnings: readonly string[];
 }
 
-/** Parses Showdown "export" text (up to 6 sets). Never throws on user input. */
-export function parseShowdown(_text: string, _ctx: GameContext): ParseResult {
-  return notImplemented('parseShowdown');
+// ---------------------------------------------------------------------------------------------
+// Name indexes
+// ---------------------------------------------------------------------------------------------
+
+interface NameIndexes {
+  readonly pokemon: ReadonlyMap<string, PokemonEntry>;
+  readonly moves: ReadonlyMap<string, number>;
+  readonly items: ReadonlyMap<string, number>;
+  readonly abilities: ReadonlyMap<string, number>;
 }
 
-/** Serialises members in canonical Showdown export format. */
+/** Builds an id → value map; earlier keys win, so callers list the most specific names first. */
+function indexBy<T, V>(
+  rows: readonly T[],
+  keys: (row: T) => readonly string[],
+  value: (row: T) => V,
+) {
+  const map = new Map<string, V>();
+  for (const pass of [0, 1, 2, 3]) {
+    for (const row of rows) {
+      const key = keys(row)[pass];
+      if (key !== undefined && key !== '' && !map.has(key)) map.set(key, value(row));
+    }
+  }
+  return map;
+}
+
+const nameIndexes = memoizeWeak((data: Dataset): NameIndexes => {
+  const named = (row: { name: string; slug: string }) => [toID(row.name), toID(row.slug)];
+  return {
+    // Showdown names first (they disambiguate forms), then display names, then species names
+    // for default forms only, then slugs.
+    pokemon: indexBy(
+      [...data.pokemon.values()],
+      (p) => [
+        toID(p.showdownName),
+        toID(p.displayName),
+        p.isDefault ? toID(p.name) : '',
+        toID(p.slug),
+      ],
+      (p) => p,
+    ),
+    moves: indexBy([...data.moves.values()], named, (m) => m.id),
+    items: indexBy([...data.items.values()], named, (i) => i.id),
+    abilities: indexBy([...data.abilities.values()], named, (a) => a.id),
+  };
+});
+
+const NATURE_BY_ID: ReadonlyMap<string, NatureSlug> = new Map(
+  NATURES.map((n) => [toID(n.name), n.slug]),
+);
+const TERA_BY_ID: ReadonlyMap<string, TeraType> = new Map(
+  [...TYPE_SLUGS, 'stellar' as const].map((t) => [toID(t), t]),
+);
+const STAT_INDEX_BY_ID: ReadonlyMap<string, readonly number[]> = new Map([
+  ['hp', [0]],
+  ['atk', [1]],
+  ['def', [2]],
+  ['spa', [3]],
+  ['satk', [3]],
+  ['spatk', [3]],
+  ['spd', [4]],
+  ['sdef', [4]],
+  ['spdef', [4]],
+  ['spe', [5]],
+  ['spc', [3, 4]],
+]);
+
+// ---------------------------------------------------------------------------------------------
+// Parsing
+// ---------------------------------------------------------------------------------------------
+
+const MAX_NICKNAME = 24;
+const IGNORED_KEYS: ReadonlySet<string> = new Set([
+  'happiness',
+  'pokeball',
+  'dynamaxlevel',
+  'hiddenpower',
+  'gender',
+]);
+
+/** Splits text into sets: blank lines and `=== team ===` headers separate them. */
+function splitSets(text: string): string[][] {
+  const sets: string[][] = [];
+  let current: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('===')) {
+      if (current.length > 0) sets.push(current);
+      current = [];
+    } else {
+      current.push(line);
+    }
+  }
+  if (current.length > 0) sets.push(current);
+  return sets;
+}
+
+interface Header {
+  readonly nickname: string | null;
+  readonly speciesText: string;
+  readonly entry: PokemonEntry | undefined;
+  readonly gender: 'M' | 'F' | null;
+  readonly itemText: string | null;
+}
+
+/** `Nickname (Species) (M) @ Item`, following Showdown's disambiguation rules. */
+function parseHeader(line: string, data: Dataset): Header {
+  const at = line.indexOf(' @ ');
+  const itemText = at === -1 ? null : line.slice(at + 3).trim() || null;
+  let head = (at === -1 ? line : line.slice(0, at)).trim();
+  const genderMatch = /\s\((M|F)\)$/.exec(head);
+  const gender = genderMatch?.[1] === 'M' ? 'M' : genderMatch?.[1] === 'F' ? 'F' : null;
+  if (genderMatch) head = head.slice(0, genderMatch.index).trim();
+
+  const lookup = (name: string) => nameIndexes(data).pokemon.get(toID(name));
+  const paren = head.lastIndexOf(' (');
+  if (head.endsWith(')') && paren > 0) {
+    const inner = head.slice(paren + 2, -1).trim();
+    const outer = head.slice(0, paren).trim();
+    return { nickname: outer, speciesText: inner, entry: lookup(inner), gender, itemText };
+  }
+  return { nickname: null, speciesText: head, entry: lookup(head), gender, itemText };
+}
+
+/** `252 Atk / 4 SpD / 252 Spe` → values by stat index; invalid parts are reported. */
+function parseSpread(
+  text: string,
+  base: StatTuple,
+  convert: (value: number) => number,
+  warn: (part: string) => void,
+): StatTuple {
+  const spread: StatTuple = [...base];
+  for (const part of text.split('/')) {
+    const match = /^\s*(\d+)\s+([A-Za-z]+)\s*$/.exec(part);
+    const indexes = match?.[2] === undefined ? undefined : STAT_INDEX_BY_ID.get(toID(match[2]));
+    if (!match || !indexes) {
+      warn(part.trim());
+      continue;
+    }
+    for (const i of indexes) spread[i] = convert(Number(match[1]));
+  }
+  return spread;
+}
+
+interface SetParse {
+  readonly member: ParsedMember | null;
+  readonly warnings: string[];
+}
+
+function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
+  const { data, game } = ctx;
+  const system = game.features.statSystem;
+  const indexes = nameIndexes(data);
+  const warnings: string[] = [];
+  const [first = '', ...rest] = lines;
+  const header = parseHeader(first, data);
+  if (!header.entry) {
+    return { member: null, warnings: [`Unknown Pokémon "${header.speciesText}" — set skipped.`] };
+  }
+  const baseId = header.entry.battleOnly ? header.entry.baseFormId : null;
+  const base = (baseId === null ? undefined : data.pokemon.get(baseId)) ?? header.entry;
+  const label = base.displayName;
+  const warn = (message: string) => warnings.push(`${label}: ${message}`);
+
+  let nickname = header.nickname;
+  if (nickname !== null && nickname.length > MAX_NICKNAME) {
+    nickname = nickname.slice(0, MAX_NICKNAME);
+    warn(`nickname shortened to ${MAX_NICKNAME} characters.`);
+  }
+
+  let itemId: number | null = null;
+  if (header.itemText !== null) {
+    itemId = indexes.items.get(toID(header.itemText)) ?? null;
+    if (itemId === null) warn(`unknown item "${header.itemText}".`);
+  }
+
+  const member: ParsedMember = {
+    pokemonId: base.id,
+    nickname,
+    level: MAX_LEVEL,
+    gender: header.gender,
+    shiny: false,
+    abilityId: null,
+    itemId,
+    nature: null,
+    evs: defaultEvs(system),
+    ivs: defaultIvs(system),
+    moves: [null, null, null, null],
+    teraType: null,
+    battleFormId: header.entry === base ? null : header.entry.id,
+  };
+  const moves: number[] = [];
+
+  for (const line of rest) {
+    if (line.startsWith('-') || line.startsWith('~')) {
+      const name = line
+        .slice(1)
+        .replace(/\[.*?\]/g, '')
+        .trim();
+      const id = toID(name);
+      const moveId =
+        indexes.moves.get(id) ??
+        (id.startsWith('hiddenpower') ? indexes.moves.get('hiddenpower') : undefined);
+      if (moveId === undefined) warn(`unknown move "${name}".`);
+      else if (moves.length >= 4) warn(`more than four moves; "${name}" ignored.`);
+      else moves.push(moveId);
+      continue;
+    }
+    const natureMatch = /^(\S+)\s+Nature$/i.exec(line);
+    if (natureMatch?.[1] !== undefined) {
+      const nature = NATURE_BY_ID.get(toID(natureMatch[1]));
+      if (nature) member.nature = nature;
+      else warn(`unknown nature "${natureMatch[1]}".`);
+      continue;
+    }
+    const colon = line.indexOf(':');
+    const key = colon === -1 ? '' : toID(line.slice(0, colon));
+    const value = colon === -1 ? '' : line.slice(colon + 1).trim();
+    switch (key) {
+      case 'ability': {
+        const abilityId = indexes.abilities.get(toID(value));
+        if (abilityId !== undefined) member.abilityId = abilityId;
+        else if (toID(value) !== 'noability') warn(`unknown ability "${value}".`);
+        break;
+      }
+      case 'level': {
+        const level = Number(value);
+        if (Number.isInteger(level) && level >= 1 && level <= MAX_LEVEL) member.level = level;
+        else warn(`invalid level "${value}".`);
+        break;
+      }
+      case 'shiny':
+        member.shiny = toID(value) === 'yes';
+        break;
+      case 'gigantamax': {
+        if (toID(value) !== 'yes') break;
+        const gmax = base.battleForms.find((f) => f.kind === 'gmax');
+        if (gmax) member.battleFormId = gmax.pokemonId;
+        else warn('has no Gigantamax form.');
+        break;
+      }
+      case 'teratype': {
+        const tera = TERA_BY_ID.get(toID(value));
+        if (tera) member.teraType = tera;
+        else warn(`unknown Tera type "${value}".`);
+        break;
+      }
+      case 'evs':
+        member.evs = parseSpread(
+          value,
+          [0, 0, 0, 0, 0, 0],
+          (v) => v,
+          (part) => warn(`invalid EVs "${part}".`),
+        );
+        break;
+      case 'ivs':
+        member.ivs = parseSpread(
+          value,
+          defaultIvs(system),
+          (v) => (system === 'gen12' ? Math.min(MAX_DV, Math.floor(v / 2)) : v),
+          (part) => warn(`invalid IVs "${part}".`),
+        );
+        break;
+      default:
+        if (!IGNORED_KEYS.has(key)) warn(`ignored line "${line}".`);
+    }
+  }
+
+  member.moves = [moves[0] ?? null, moves[1] ?? null, moves[2] ?? null, moves[3] ?? null];
+  if (member.battleFormId === null && itemId !== null) {
+    // Holding a Mega Stone / Primal Orb means the Pokémon transforms in battle.
+    const formFor = data.items.get(itemId)?.formFor;
+    const form = base.battleForms.find((f) => f.pokemonId === formFor);
+    if (form && isBattleFormSupported(form, game)) member.battleFormId = form.pokemonId;
+  }
+  return { member, warnings };
+}
+
+/**
+ * Parses Showdown "export" text (up to 6 sets). Never throws on user input. Unknown species skip
+ * their set; unknown moves/items/abilities leave the field empty; all of these produce warnings.
+ * Legality (pool, learnsets, EV limits) is left to `validateMember`.
+ */
+export function parseShowdown(text: string, ctx: GameContext): ParseResult {
+  const members: ParsedMember[] = [];
+  const warnings: string[] = [];
+  for (const lines of splitSets(text)) {
+    const result = parseSet(lines, ctx);
+    warnings.push(...result.warnings);
+    if (!result.member) continue;
+    if (members.length === MAX_TEAM_SIZE) {
+      warnings.push(`Only the first ${MAX_TEAM_SIZE} Pokémon were imported.`);
+      break;
+    }
+    members.push(result.member);
+  }
+  return { members, warnings };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Serialisation
+// ---------------------------------------------------------------------------------------------
+
+const formatSpread = (values: readonly number[], include: (value: number) => boolean) =>
+  values
+    .flatMap((value, i) => (include(value) ? [`${value} ${STAT_LABEL_LIST[i] ?? ''}`] : []))
+    .join(' / ');
+
+function evLine(evs: StatTuple, system: StatSystem): string | null {
+  const defaults = defaultEvs(system);
+  if (evs.every((ev, i) => ev === defaults[i])) return null;
+  const listed = formatSpread(evs, (ev) => ev !== 0);
+  return `EVs: ${listed === '' ? '0 HP' : listed}`;
+}
+
+function ivLine(ivs: StatTuple, system: StatSystem): string | null {
+  const gen12 = system === 'gen12';
+  const fullValue = gen12 ? MAX_DV : MAX_IV;
+  // Showdown writes Gen 1/2 DVs on the IV scale (DV × 2).
+  const shown = ivs.map((iv) => (iv === fullValue ? null : gen12 ? iv * 2 : iv));
+  if (shown.every((v) => v === null)) return null;
+  return `IVs: ${shown
+    .flatMap((v, i) => (v === null ? [] : [`${v} ${STAT_LABEL_LIST[i] ?? ''}`]))
+    .join(' / ')}`;
+}
+
+function serializeMember(member: TeamMember, data: Dataset, system: StatSystem): string | null {
+  const entry = data.pokemon.get(member.pokemonId);
+  if (!entry) return null;
+  const species = entry.showdownName;
+  const name =
+    member.nickname !== null && member.nickname !== '' && member.nickname !== species
+      ? `${member.nickname} (${species})`
+      : species;
+  const gender = member.gender === null ? '' : ` (${member.gender})`;
+  const itemName = member.itemId === null ? undefined : data.items.get(member.itemId)?.name;
+  const abilityName =
+    member.abilityId === null ? undefined : data.abilities.get(member.abilityId)?.name;
+  const gmax = entry.battleForms.some(
+    (f) => f.kind === 'gmax' && f.pokemonId === member.battleFormId,
+  );
+  const nature = NATURES.find((n) => n.slug === member.nature);
+  const moveNames = member.moves.flatMap((id) => {
+    const moveName = id === null ? undefined : data.moves.get(id)?.name;
+    return moveName === undefined ? [] : [`- ${moveName}`];
+  });
+  const lines = [
+    `${name}${gender}${itemName === undefined ? '' : ` @ ${itemName}`}`,
+    abilityName === undefined ? null : `Ability: ${abilityName}`,
+    member.level === MAX_LEVEL ? null : `Level: ${member.level}`,
+    member.shiny ? 'Shiny: Yes' : null,
+    gmax ? 'Gigantamax: Yes' : null,
+    member.teraType === null ? null : `Tera Type: ${typeName(data.typeChart, member.teraType)}`,
+    evLine(member.evs, system),
+    nature ? `${nature.name} Nature` : null,
+    ivLine(member.ivs, system),
+    ...moveNames,
+  ];
+  return lines.filter((line) => line !== null).join('\n');
+}
+
+/**
+ * Serialises members in canonical Showdown export format, omitting defaults (Level 100, IVs 31
+ * / DVs 15, EVs 0 / 252 in Gen 1/2, non-shiny, no nature/tera/gender). Mega forms are implied by
+ * the held stone; Gigantamax is written as `Gigantamax: Yes`. Pass the game context to use its
+ * stat system (default: modern). Unknown pokemon are skipped.
+ */
 export function serializeShowdown(
-  _members: readonly TeamMember[],
-  _data: Dataset,
-  _ctx?: GameContext,
+  members: readonly TeamMember[],
+  data: Dataset,
+  ctx?: GameContext,
 ): string {
-  return notImplemented('serializeShowdown');
+  const system = ctx?.game.features.statSystem ?? 'modern';
+  const sets = members.flatMap((m) => serializeMember(m, data, system) ?? []);
+  return sets.length === 0 ? '' : `${sets.join('\n\n')}\n`;
 }
