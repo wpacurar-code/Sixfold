@@ -311,7 +311,10 @@ export const ItemSchema = z.object({
   /** First generation the item exists in (coarse; see docs/data-pipeline.md). */
   sinceGen: z.int().min(2).max(9),
   shortEffect: z.string(),
-  /** Mega stones / orbs: the battle form this item unlocks. */
+  /**
+   * Mega stones / orbs: the first battle form this item unlocks. Informational only — a stone can
+   * serve several forms (Meowsticite), so resolve forms via `PokemonEntry.battleForms[].itemId`.
+   */
   formFor: posInt.nullable(),
 });
 export type Item = z.infer<typeof ItemSchema>;

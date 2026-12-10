@@ -306,9 +306,9 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
 
   member.moves = [moves[0] ?? null, moves[1] ?? null, moves[2] ?? null, moves[3] ?? null];
   if (member.battleFormId === null && itemId !== null) {
-    // Holding a Mega Stone / Primal Orb means the Pokémon transforms in battle.
-    const formFor = data.items.get(itemId)?.formFor;
-    const form = base.battleForms.find((f) => f.pokemonId === formFor);
+    // Holding a Mega Stone / Primal Orb means the Pokémon transforms in battle. Match on the base
+    // entry's own battle forms: one stone can serve several forms (e.g. Meowsticite).
+    const form = base.battleForms.find((f) => f.itemId === itemId);
     if (form && isBattleFormSupported(form, game)) member.battleFormId = form.pokemonId;
   }
   return { member, warnings };
