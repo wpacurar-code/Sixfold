@@ -1,7 +1,147 @@
-/* Placeholder — replaced by the design-system milestone. */
-:root {
-  color-scheme: light;
+/*
+ * Field Lab design tokens.
+ *
+ * Raw values live here as CSS custom properties; globals.css maps them to Tailwind utilities via
+ * `@theme inline` (e.g. --surface-1 → bg-surface, --text-muted → text-muted).
+ *
+ * Colours are OKLCH. Literal `oklch(l c h)` values are parsed by src/ui/color.test.ts, which
+ * asserts the contrast pairs documented below, so keep them as plain numbers (no var() inside).
+ *
+ * Surfaces
+ *   --bg            app background
+ *   --surface-1     raised panels and cards (white on paper in light, one step up in dark)
+ *   --surface-2     subtle fill: control backgrounds, hover, wells inside a panel
+ *   --surface-3     strong fill: pressed state, slider tracks, selected rows
+ *   --surface-overlay  popovers, menus, dialogs, sheets (always pairs with a shadow)
+ */
+
+/*
+ * Drop Tailwind's default palette so only Field Lab colours exist (no stray `bg-blue-500`).
+ * This must run before types.css and globals.css register their colours, hence it lives here.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: oklch(1 0 0);
+  --color-black: oklch(0 0 0);
 }
+
+:root {
+  /* Graphite neutrals on warm paper. */
+  --bg: oklch(0.985 0.004 95);
+  --surface-1: oklch(1 0 0);
+  --surface-2: oklch(0.962 0.005 95);
+  --surface-3: oklch(0.935 0.006 95);
+  --surface-overlay: oklch(1 0 0);
+  --border-subtle: oklch(0.915 0.006 95);
+  --border-strong: oklch(0.83 0.008 260);
+  --text: oklch(0.2 0.01 260);
+  --text-muted: oklch(0.48 0.012 260);
+  --text-faint: oklch(0.6 0.01 260);
+
+  /* Signal red. Light theme uses a deeper fill so white labels pass AA (4.7:1). */
+  --accent: oklch(0.58 0.215 27);
+  --accent-fg: oklch(0.995 0.003 27);
+  --accent-text: oklch(0.54 0.2 27);
+  --accent-soft: oklch(0.95 0.025 27);
+
+  --success: oklch(0.52 0.13 150);
+  --success-soft: oklch(0.95 0.035 150);
+  --warning: oklch(0.52 0.12 70);
+  --warning-soft: oklch(0.96 0.045 85);
+  --danger: oklch(0.52 0.19 22);
+  --danger-soft: oklch(0.95 0.025 22);
+  --danger-solid: oklch(0.55 0.2 22);
+  --danger-fg: oklch(0.995 0.003 22);
+
+  --focus-ring: oklch(0.58 0.215 27);
+  --selection: oklch(0.9 0.06 27);
+  --scrim: oklch(0.2 0.01 260 / 0.4);
+
+  /*
+   * Diverging scale for type effectiveness (heatmap cells always print the multiplier too).
+   * Cool hues = resisted, warm hues = weak; intensity grows with distance from neutral.
+   */
+  --eff-0: oklch(0.4 0.1 262);
+  --eff-0-fg: oklch(0.98 0.01 262);
+  --eff-quarter: oklch(0.55 0.12 250);
+  --eff-quarter-fg: oklch(0.99 0.005 250);
+  --eff-half: oklch(0.9 0.045 240);
+  --eff-half-fg: oklch(0.36 0.09 250);
+  --eff-neutral: var(--surface-1);
+  --eff-neutral-fg: var(--text-faint);
+  --eff-2: oklch(0.9 0.055 55);
+  --eff-2-fg: oklch(0.4 0.11 40);
+  --eff-4: oklch(0.55 0.18 30);
+  --eff-4-fg: oklch(0.99 0.005 30);
+
+  /* Stat colours: one hue per stat at shared lightness/chroma. */
+  --stat-hp: oklch(0.7 0.14 150);
+  --stat-atk: oklch(0.7 0.14 45);
+  --stat-def: oklch(0.78 0.13 90);
+  --stat-spa: oklch(0.68 0.13 255);
+  --stat-spd: oklch(0.72 0.11 195);
+  --stat-spe: oklch(0.68 0.15 340);
+
+  /* Move categories (icons only; always paired with an accessible label). */
+  --category-physical: oklch(0.64 0.17 45);
+  --category-special: oklch(0.6 0.13 255);
+  --category-status: oklch(0.62 0.02 260);
+
+  /* Elevation: tight contact shadow + soft ambient shadow. */
+  --shadow-raised: 0 1px 2px oklch(0.2 0.01 260 / 0.06), 0 1px 3px oklch(0.2 0.01 260 / 0.05);
+  --shadow-overlay:
+    0 2px 4px oklch(0.2 0.01 260 / 0.04), 0 8px 24px -4px oklch(0.2 0.01 260 / 0.12);
+  --shadow-modal:
+    0 4px 8px oklch(0.2 0.01 260 / 0.05), 0 24px 56px -12px oklch(0.2 0.01 260 / 0.22);
+
+  --noise-opacity: 0.05;
+}
+
 [data-theme='dark'] {
-  color-scheme: dark;
+  --bg: oklch(0.17 0.01 260);
+  --surface-1: oklch(0.205 0.01 260);
+  --surface-2: oklch(0.235 0.011 260);
+  --surface-3: oklch(0.27 0.012 260);
+  --surface-overlay: oklch(0.225 0.011 260);
+  --border-subtle: oklch(0.275 0.01 260);
+  --border-strong: oklch(0.37 0.012 260);
+  --text: oklch(0.95 0.005 260);
+  --text-muted: oklch(0.7 0.012 260);
+  --text-faint: oklch(0.58 0.012 260);
+
+  /* Brighter signal red on graphite; labels on it switch to dark ink (5.2:1). */
+  --accent: oklch(0.64 0.2 27);
+  --accent-fg: oklch(0.17 0.02 27);
+  --accent-text: oklch(0.7 0.17 27);
+  --accent-soft: oklch(0.29 0.06 27);
+
+  --success: oklch(0.74 0.14 150);
+  --success-soft: oklch(0.28 0.05 150);
+  --warning: oklch(0.8 0.13 80);
+  --warning-soft: oklch(0.29 0.05 80);
+  --danger: oklch(0.72 0.16 22);
+  --danger-soft: oklch(0.29 0.07 22);
+  --danger-solid: oklch(0.55 0.19 22);
+  --danger-fg: oklch(0.995 0.003 22);
+
+  --focus-ring: oklch(0.7 0.17 27);
+  --selection: oklch(0.38 0.1 27);
+  --scrim: oklch(0.1 0.01 260 / 0.6);
+
+  --eff-0: oklch(0.68 0.11 255);
+  --eff-0-fg: oklch(0.16 0.02 260);
+  --eff-quarter: oklch(0.46 0.11 250);
+  --eff-quarter-fg: oklch(0.97 0.01 250);
+  --eff-half: oklch(0.3 0.06 250);
+  --eff-half-fg: oklch(0.86 0.05 245);
+  --eff-2: oklch(0.32 0.07 45);
+  --eff-2-fg: oklch(0.87 0.07 55);
+  --eff-4: oklch(0.55 0.17 30);
+  --eff-4-fg: oklch(0.99 0.005 30);
+
+  --shadow-raised: 0 1px 2px oklch(0 0 0 / 0.3);
+  --shadow-overlay: 0 0 0 1px oklch(1 0 0 / 0.04), 0 12px 32px -6px oklch(0 0 0 / 0.55);
+  --shadow-modal: 0 0 0 1px oklch(1 0 0 / 0.05), 0 28px 64px -12px oklch(0 0 0 / 0.65);
+
+  --noise-opacity: 0.07;
 }

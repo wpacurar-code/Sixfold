@@ -1,0 +1,342 @@
+/*
+ * GENERATED from src/ui/type-colors.ts. Do not edit by hand.
+ * Regenerate: npx vitest run --project dom src/ui/color.test.ts -u
+ */
+
+:root {
+  --type-normal-h: 100;
+  --type-normal: oklch(0.66 0.064 var(--type-normal-h));
+  --type-normal-fg: oklch(0.22 0.012 var(--type-normal-h));
+  --type-normal-soft: oklch(0.93 0.02 var(--type-normal-h));
+  --type-normal-ink: oklch(0.38 0.052 var(--type-normal-h));
+  --type-fire-h: 48;
+  --type-fire: oklch(0.66 0.16 var(--type-fire-h));
+  --type-fire-fg: oklch(0.22 0.03 var(--type-fire-h));
+  --type-fire-soft: oklch(0.93 0.039 var(--type-fire-h));
+  --type-fire-ink: oklch(0.38 0.103 var(--type-fire-h));
+  --type-water-h: 255;
+  --type-water: oklch(0.66 0.16 var(--type-water-h));
+  --type-water-fg: oklch(0.22 0.03 var(--type-water-h));
+  --type-water-soft: oklch(0.93 0.034 var(--type-water-h));
+  --type-water-ink: oklch(0.38 0.125 var(--type-water-h));
+  --type-electric-h: 95;
+  --type-electric: oklch(0.84 0.16 var(--type-electric-h));
+  --type-electric-fg: oklch(0.22 0.03 var(--type-electric-h));
+  --type-electric-soft: oklch(0.93 0.05 var(--type-electric-h));
+  --type-electric-ink: oklch(0.38 0.077 var(--type-electric-h));
+  --type-grass-h: 142;
+  --type-grass: oklch(0.7 0.16 var(--type-grass-h));
+  --type-grass-fg: oklch(0.22 0.03 var(--type-grass-h));
+  --type-grass-soft: oklch(0.93 0.05 var(--type-grass-h));
+  --type-grass-ink: oklch(0.38 0.127 var(--type-grass-h));
+  --type-ice-h: 205;
+  --type-ice: oklch(0.8 0.128 var(--type-ice-h));
+  --type-ice-fg: oklch(0.22 0.024 var(--type-ice-h));
+  --type-ice-soft: oklch(0.93 0.04 var(--type-ice-h));
+  --type-ice-ink: oklch(0.38 0.064 var(--type-ice-h));
+  --type-fighting-h: 25;
+  --type-fighting: oklch(0.66 0.16 var(--type-fighting-h));
+  --type-fighting-fg: oklch(0.22 0.03 var(--type-fighting-h));
+  --type-fighting-soft: oklch(0.93 0.035 var(--type-fighting-h));
+  --type-fighting-ink: oklch(0.38 0.13 var(--type-fighting-h));
+  --type-poison-h: 328;
+  --type-poison: oklch(0.66 0.16 var(--type-poison-h));
+  --type-poison-fg: oklch(0.22 0.03 var(--type-poison-h));
+  --type-poison-soft: oklch(0.93 0.05 var(--type-poison-h));
+  --type-poison-ink: oklch(0.38 0.13 var(--type-poison-h));
+  --type-ground-h: 75;
+  --type-ground: oklch(0.76 0.16 var(--type-ground-h));
+  --type-ground-fg: oklch(0.22 0.03 var(--type-ground-h));
+  --type-ground-soft: oklch(0.93 0.05 var(--type-ground-h));
+  --type-ground-ink: oklch(0.38 0.08 var(--type-ground-h));
+  --type-flying-h: 270;
+  --type-flying: oklch(0.66 0.16 var(--type-flying-h));
+  --type-flying-fg: oklch(0.22 0.03 var(--type-flying-h));
+  --type-flying-soft: oklch(0.93 0.033 var(--type-flying-h));
+  --type-flying-ink: oklch(0.38 0.13 var(--type-flying-h));
+  --type-psychic-h: 2;
+  --type-psychic: oklch(0.66 0.16 var(--type-psychic-h));
+  --type-psychic-fg: oklch(0.22 0.03 var(--type-psychic-h));
+  --type-psychic-soft: oklch(0.93 0.037 var(--type-psychic-h));
+  --type-psychic-ink: oklch(0.38 0.13 var(--type-psychic-h));
+  --type-bug-h: 120;
+  --type-bug: oklch(0.72 0.16 var(--type-bug-h));
+  --type-bug-fg: oklch(0.22 0.03 var(--type-bug-h));
+  --type-bug-soft: oklch(0.93 0.05 var(--type-bug-h));
+  --type-bug-ink: oklch(0.38 0.09 var(--type-bug-h));
+  --type-rock-h: 90;
+  --type-rock: oklch(0.68 0.128 var(--type-rock-h));
+  --type-rock-fg: oklch(0.22 0.024 var(--type-rock-h));
+  --type-rock-soft: oklch(0.93 0.04 var(--type-rock-h));
+  --type-rock-ink: oklch(0.38 0.077 var(--type-rock-h));
+  --type-ghost-h: 308;
+  --type-ghost: oklch(0.66 0.16 var(--type-ghost-h));
+  --type-ghost-fg: oklch(0.22 0.03 var(--type-ghost-h));
+  --type-ghost-soft: oklch(0.93 0.043 var(--type-ghost-h));
+  --type-ghost-ink: oklch(0.38 0.13 var(--type-ghost-h));
+  --type-dragon-h: 285;
+  --type-dragon: oklch(0.66 0.16 var(--type-dragon-h));
+  --type-dragon-fg: oklch(0.22 0.03 var(--type-dragon-h));
+  --type-dragon-soft: oklch(0.93 0.034 var(--type-dragon-h));
+  --type-dragon-ink: oklch(0.38 0.13 var(--type-dragon-h));
+  --type-dark-h: 50;
+  --type-dark: oklch(0.48 0.048 var(--type-dark-h));
+  --type-dark-fg: oklch(0.99 0.001 var(--type-dark-h));
+  --type-dark-soft: oklch(0.93 0.015 var(--type-dark-h));
+  --type-dark-ink: oklch(0.38 0.039 var(--type-dark-h));
+  --type-steel-h: 240;
+  --type-steel: oklch(0.72 0.04 var(--type-steel-h));
+  --type-steel-fg: oklch(0.22 0.007 var(--type-steel-h));
+  --type-steel-soft: oklch(0.93 0.012 var(--type-steel-h));
+  --type-steel-ink: oklch(0.38 0.032 var(--type-steel-h));
+  --type-fairy-h: 345;
+  --type-fairy: oklch(0.66 0.16 var(--type-fairy-h));
+  --type-fairy-fg: oklch(0.22 0.03 var(--type-fairy-h));
+  --type-fairy-soft: oklch(0.93 0.044 var(--type-fairy-h));
+  --type-fairy-ink: oklch(0.38 0.13 var(--type-fairy-h));
+}
+
+[data-theme='dark'] {
+  --type-normal-soft: oklch(0.3 0.028 var(--type-normal-h));
+  --type-normal-ink: oklch(0.88 0.036 var(--type-normal-h));
+  --type-fire-soft: oklch(0.3 0.07 var(--type-fire-h));
+  --type-fire-ink: oklch(0.88 0.069 var(--type-fire-h));
+  --type-water-soft: oklch(0.3 0.07 var(--type-water-h));
+  --type-water-ink: oklch(0.88 0.059 var(--type-water-h));
+  --type-electric-soft: oklch(0.3 0.061 var(--type-electric-h));
+  --type-electric-ink: oklch(0.88 0.09 var(--type-electric-h));
+  --type-grass-soft: oklch(0.3 0.07 var(--type-grass-h));
+  --type-grass-ink: oklch(0.88 0.09 var(--type-grass-h));
+  --type-ice-soft: oklch(0.3 0.051 var(--type-ice-h));
+  --type-ice-ink: oklch(0.88 0.072 var(--type-ice-h));
+  --type-fighting-soft: oklch(0.3 0.07 var(--type-fighting-h));
+  --type-fighting-ink: oklch(0.88 0.063 var(--type-fighting-h));
+  --type-poison-soft: oklch(0.3 0.07 var(--type-poison-h));
+  --type-poison-ink: oklch(0.88 0.09 var(--type-poison-h));
+  --type-ground-soft: oklch(0.3 0.063 var(--type-ground-h));
+  --type-ground-ink: oklch(0.88 0.09 var(--type-ground-h));
+  --type-flying-soft: oklch(0.3 0.07 var(--type-flying-h));
+  --type-flying-ink: oklch(0.88 0.058 var(--type-flying-h));
+  --type-psychic-soft: oklch(0.3 0.07 var(--type-psychic-h));
+  --type-psychic-ink: oklch(0.88 0.067 var(--type-psychic-h));
+  --type-bug-soft: oklch(0.3 0.07 var(--type-bug-h));
+  --type-bug-ink: oklch(0.88 0.09 var(--type-bug-h));
+  --type-rock-soft: oklch(0.3 0.056 var(--type-rock-h));
+  --type-rock-ink: oklch(0.88 0.072 var(--type-rock-h));
+  --type-ghost-soft: oklch(0.3 0.07 var(--type-ghost-h));
+  --type-ghost-ink: oklch(0.88 0.076 var(--type-ghost-h));
+  --type-dragon-soft: oklch(0.3 0.07 var(--type-dragon-h));
+  --type-dragon-ink: oklch(0.88 0.06 var(--type-dragon-h));
+  --type-dark-soft: oklch(0.3 0.021 var(--type-dark-h));
+  --type-dark-ink: oklch(0.88 0.027 var(--type-dark-h));
+  --type-steel-soft: oklch(0.3 0.017 var(--type-steel-h));
+  --type-steel-ink: oklch(0.88 0.022 var(--type-steel-h));
+  --type-fairy-soft: oklch(0.3 0.07 var(--type-fairy-h));
+  --type-fairy-ink: oklch(0.88 0.08 var(--type-fairy-h));
+}
+
+/* Type context: `data-type="fire"` exposes --type, --type-fg, --type-soft, --type-ink. */
+[data-type='normal'] {
+  --type: var(--type-normal);
+  --type-fg: var(--type-normal-fg);
+  --type-soft: var(--type-normal-soft);
+  --type-ink: var(--type-normal-ink);
+}
+
+[data-type='fire'] {
+  --type: var(--type-fire);
+  --type-fg: var(--type-fire-fg);
+  --type-soft: var(--type-fire-soft);
+  --type-ink: var(--type-fire-ink);
+}
+
+[data-type='water'] {
+  --type: var(--type-water);
+  --type-fg: var(--type-water-fg);
+  --type-soft: var(--type-water-soft);
+  --type-ink: var(--type-water-ink);
+}
+
+[data-type='electric'] {
+  --type: var(--type-electric);
+  --type-fg: var(--type-electric-fg);
+  --type-soft: var(--type-electric-soft);
+  --type-ink: var(--type-electric-ink);
+}
+
+[data-type='grass'] {
+  --type: var(--type-grass);
+  --type-fg: var(--type-grass-fg);
+  --type-soft: var(--type-grass-soft);
+  --type-ink: var(--type-grass-ink);
+}
+
+[data-type='ice'] {
+  --type: var(--type-ice);
+  --type-fg: var(--type-ice-fg);
+  --type-soft: var(--type-ice-soft);
+  --type-ink: var(--type-ice-ink);
+}
+
+[data-type='fighting'] {
+  --type: var(--type-fighting);
+  --type-fg: var(--type-fighting-fg);
+  --type-soft: var(--type-fighting-soft);
+  --type-ink: var(--type-fighting-ink);
+}
+
+[data-type='poison'] {
+  --type: var(--type-poison);
+  --type-fg: var(--type-poison-fg);
+  --type-soft: var(--type-poison-soft);
+  --type-ink: var(--type-poison-ink);
+}
+
+[data-type='ground'] {
+  --type: var(--type-ground);
+  --type-fg: var(--type-ground-fg);
+  --type-soft: var(--type-ground-soft);
+  --type-ink: var(--type-ground-ink);
+}
+
+[data-type='flying'] {
+  --type: var(--type-flying);
+  --type-fg: var(--type-flying-fg);
+  --type-soft: var(--type-flying-soft);
+  --type-ink: var(--type-flying-ink);
+}
+
+[data-type='psychic'] {
+  --type: var(--type-psychic);
+  --type-fg: var(--type-psychic-fg);
+  --type-soft: var(--type-psychic-soft);
+  --type-ink: var(--type-psychic-ink);
+}
+
+[data-type='bug'] {
+  --type: var(--type-bug);
+  --type-fg: var(--type-bug-fg);
+  --type-soft: var(--type-bug-soft);
+  --type-ink: var(--type-bug-ink);
+}
+
+[data-type='rock'] {
+  --type: var(--type-rock);
+  --type-fg: var(--type-rock-fg);
+  --type-soft: var(--type-rock-soft);
+  --type-ink: var(--type-rock-ink);
+}
+
+[data-type='ghost'] {
+  --type: var(--type-ghost);
+  --type-fg: var(--type-ghost-fg);
+  --type-soft: var(--type-ghost-soft);
+  --type-ink: var(--type-ghost-ink);
+}
+
+[data-type='dragon'] {
+  --type: var(--type-dragon);
+  --type-fg: var(--type-dragon-fg);
+  --type-soft: var(--type-dragon-soft);
+  --type-ink: var(--type-dragon-ink);
+}
+
+[data-type='dark'] {
+  --type: var(--type-dark);
+  --type-fg: var(--type-dark-fg);
+  --type-soft: var(--type-dark-soft);
+  --type-ink: var(--type-dark-ink);
+}
+
+[data-type='steel'] {
+  --type: var(--type-steel);
+  --type-fg: var(--type-steel-fg);
+  --type-soft: var(--type-steel-soft);
+  --type-ink: var(--type-steel-ink);
+}
+
+[data-type='fairy'] {
+  --type: var(--type-fairy);
+  --type-fg: var(--type-fairy-fg);
+  --type-soft: var(--type-fairy-soft);
+  --type-ink: var(--type-fairy-ink);
+}
+
+@theme inline {
+  --color-type: var(--type);
+  --color-type-fg: var(--type-fg);
+  --color-type-soft: var(--type-soft);
+  --color-type-ink: var(--type-ink);
+  --color-type-normal: var(--type-normal);
+  --color-type-normal-fg: var(--type-normal-fg);
+  --color-type-normal-soft: var(--type-normal-soft);
+  --color-type-normal-ink: var(--type-normal-ink);
+  --color-type-fire: var(--type-fire);
+  --color-type-fire-fg: var(--type-fire-fg);
+  --color-type-fire-soft: var(--type-fire-soft);
+  --color-type-fire-ink: var(--type-fire-ink);
+  --color-type-water: var(--type-water);
+  --color-type-water-fg: var(--type-water-fg);
+  --color-type-water-soft: var(--type-water-soft);
+  --color-type-water-ink: var(--type-water-ink);
+  --color-type-electric: var(--type-electric);
+  --color-type-electric-fg: var(--type-electric-fg);
+  --color-type-electric-soft: var(--type-electric-soft);
+  --color-type-electric-ink: var(--type-electric-ink);
+  --color-type-grass: var(--type-grass);
+  --color-type-grass-fg: var(--type-grass-fg);
+  --color-type-grass-soft: var(--type-grass-soft);
+  --color-type-grass-ink: var(--type-grass-ink);
+  --color-type-ice: var(--type-ice);
+  --color-type-ice-fg: var(--type-ice-fg);
+  --color-type-ice-soft: var(--type-ice-soft);
+  --color-type-ice-ink: var(--type-ice-ink);
+  --color-type-fighting: var(--type-fighting);
+  --color-type-fighting-fg: var(--type-fighting-fg);
+  --color-type-fighting-soft: var(--type-fighting-soft);
+  --color-type-fighting-ink: var(--type-fighting-ink);
+  --color-type-poison: var(--type-poison);
+  --color-type-poison-fg: var(--type-poison-fg);
+  --color-type-poison-soft: var(--type-poison-soft);
+  --color-type-poison-ink: var(--type-poison-ink);
+  --color-type-ground: var(--type-ground);
+  --color-type-ground-fg: var(--type-ground-fg);
+  --color-type-ground-soft: var(--type-ground-soft);
+  --color-type-ground-ink: var(--type-ground-ink);
+  --color-type-flying: var(--type-flying);
+  --color-type-flying-fg: var(--type-flying-fg);
+  --color-type-flying-soft: var(--type-flying-soft);
+  --color-type-flying-ink: var(--type-flying-ink);
+  --color-type-psychic: var(--type-psychic);
+  --color-type-psychic-fg: var(--type-psychic-fg);
+  --color-type-psychic-soft: var(--type-psychic-soft);
+  --color-type-psychic-ink: var(--type-psychic-ink);
+  --color-type-bug: var(--type-bug);
+  --color-type-bug-fg: var(--type-bug-fg);
+  --color-type-bug-soft: var(--type-bug-soft);
+  --color-type-bug-ink: var(--type-bug-ink);
+  --color-type-rock: var(--type-rock);
+  --color-type-rock-fg: var(--type-rock-fg);
+  --color-type-rock-soft: var(--type-rock-soft);
+  --color-type-rock-ink: var(--type-rock-ink);
+  --color-type-ghost: var(--type-ghost);
+  --color-type-ghost-fg: var(--type-ghost-fg);
+  --color-type-ghost-soft: var(--type-ghost-soft);
+  --color-type-ghost-ink: var(--type-ghost-ink);
+  --color-type-dragon: var(--type-dragon);
+  --color-type-dragon-fg: var(--type-dragon-fg);
+  --color-type-dragon-soft: var(--type-dragon-soft);
+  --color-type-dragon-ink: var(--type-dragon-ink);
+  --color-type-dark: var(--type-dark);
+  --color-type-dark-fg: var(--type-dark-fg);
+  --color-type-dark-soft: var(--type-dark-soft);
+  --color-type-dark-ink: var(--type-dark-ink);
+  --color-type-steel: var(--type-steel);
+  --color-type-steel-fg: var(--type-steel-fg);
+  --color-type-steel-soft: var(--type-steel-soft);
+  --color-type-steel-ink: var(--type-steel-ink);
+  --color-type-fairy: var(--type-fairy);
+  --color-type-fairy-fg: var(--type-fairy-fg);
+  --color-type-fairy-soft: var(--type-fairy-soft);
+  --color-type-fairy-ink: var(--type-fairy-ink);
+}

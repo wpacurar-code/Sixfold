@@ -2,7 +2,243 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
-/* Design tokens live in tokens.css (owned by the design system). */
+/* Design tokens (raw custom properties) and the generated per-type palette. */
 @import './tokens.css';
+@import './types.css';
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Static theme values. Tailwind's default type scale and radii are reset so that only the Field
+ * Lab scale exists (the default palette is reset in tokens.css).
+ */
+@theme {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  /* Type scale: 11 (labels) / 12 / 13 / 14 (body) / 16 / 20 / 24 / 32 / 44. */
+  --text-*: initial;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-lg--letter-spacing: -0.02em;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-xl--letter-spacing: -0.02em;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.5rem;
+  --text-2xl--letter-spacing: -0.02em;
+  --text-3xl: 2.75rem;
+  --text-3xl--line-height: 3rem;
+  --text-3xl--letter-spacing: -0.02em;
+
+  --tracking-heading: -0.02em;
+  --tracking-label: 0.08em;
+
+  /* Radii: 6 for small marks (checkbox, kbd), 10 controls, 14 cards, 20 sheets and dialogs. */
+  --radius-*: initial;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --animate-fx-in: fx-in 200ms var(--ease-standard) both;
+  --animate-fx-out: fx-out 120ms var(--ease-standard) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  /*
+   * Overlay enter/exit. Components set --fx-x / --fx-y / --fx-scale to choose the direction,
+   * e.g. `[--fx-y:16px]` for a bottom sheet. Mirrors the presets in src/ui/motion.ts.
+   */
+  @keyframes fx-in {
+    from {
+      opacity: 0;
+      transform: translate3d(var(--fx-x, 0), var(--fx-y, 0), 0) scale(var(--fx-scale, 1));
+    }
+  }
+  @keyframes fx-out {
+    to {
+      opacity: 0;
+      transform: translate3d(var(--fx-x, 0), var(--fx-y, 0), 0) scale(var(--fx-scale, 1));
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+}
+
+/* Theme-dependent values: `inline` so utilities reference the live custom property. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-overlay: var(--surface-overlay);
+  --color-subtle: var(--border-subtle);
+  --color-strong: var(--border-strong);
+  --color-fg: var(--text);
+  --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-fg: var(--danger-fg);
+  --color-focus: var(--focus-ring);
+  --color-scrim: var(--scrim);
+
+  --color-eff-0: var(--eff-0);
+  --color-eff-0-fg: var(--eff-0-fg);
+  --color-eff-quarter: var(--eff-quarter);
+  --color-eff-quarter-fg: var(--eff-quarter-fg);
+  --color-eff-half: var(--eff-half);
+  --color-eff-half-fg: var(--eff-half-fg);
+  --color-eff-neutral: var(--eff-neutral);
+  --color-eff-neutral-fg: var(--eff-neutral-fg);
+  --color-eff-2: var(--eff-2);
+  --color-eff-2-fg: var(--eff-2-fg);
+  --color-eff-4: var(--eff-4);
+  --color-eff-4-fg: var(--eff-4-fg);
+
+  --color-stat-hp: var(--stat-hp);
+  --color-stat-atk: var(--stat-atk);
+  --color-stat-def: var(--stat-def);
+  --color-stat-spa: var(--stat-spa);
+  --color-stat-spd: var(--stat-spd);
+  --color-stat-spe: var(--stat-spe);
+
+  --color-category-physical: var(--category-physical);
+  --color-category-special: var(--category-special);
+  --color-category-status: var(--category-status);
+
+  --shadow-raised: var(--shadow-raised);
+  --shadow-overlay: var(--shadow-overlay);
+  --shadow-modal: var(--shadow-modal);
+}
+
+:root {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border-subtle);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: var(--tracking-heading);
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: var(--selection);
+    color: var(--text);
+  }
+
+  /* One focus treatment everywhere: a 2px ring offset from the element, keyboard only. */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--text-faint);
+    opacity: 1;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      /* Not 0: Radix waits for `animationend` before unmounting closed overlays. */
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Uppercase micro label used above sections and field groups. */
+@utility section-label {
+  font-size: var(--text-2xs);
+  line-height: var(--text-2xs--line-height);
+  font-weight: 560;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Monospaced, tabular numerals: dex numbers, stats, budgets. */
+@utility numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: 'tnum' on;
+}
+
+/* Film-grain texture overlay for the team card. The element needs `position: relative`. */
+@utility bg-noise {
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: var(--noise-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+}
