@@ -1,0 +1,7 @@
+/* Placeholder — replaced by the design-system milestone. */
+:root {
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+}
