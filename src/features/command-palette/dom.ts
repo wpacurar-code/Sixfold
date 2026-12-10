@@ -4,16 +4,10 @@ import { setTheme, THEME_STORAGE_KEY } from '@/ui';
 import type { ThemePreference } from './registry';
 
 /**
- * Where the team name field may be found, most specific first. The id and data attribute are
- * the supported hooks; the last two match the shell's current `TeamNameField` (a button that
- * turns into an input) so the command works before either hook is adopted.
+ * Where the team name field may be found. `TeamNameField` marks both its click-to-edit button
+ * and its input with `data-team-name-field`; the id is accepted for standalone inputs.
  */
-const TEAM_NAME_SELECTORS = [
-  '#team-name-field',
-  '[data-team-name-field]',
-  'header input[aria-label="Team name"]',
-  'header button[title="Rename team"]',
-] as const;
+const TEAM_NAME_SELECTORS = ['#team-name-field', '[data-team-name-field]'] as const;
 
 export function findTeamNameField(root: ParentNode = document): HTMLElement | null {
   for (const selector of TEAM_NAME_SELECTORS) {

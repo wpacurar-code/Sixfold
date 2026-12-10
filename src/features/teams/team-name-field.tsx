@@ -36,6 +36,7 @@ export function TeamNameField({ name, onRename, className }: TeamNameFieldProps)
       <input
         ref={inputRef}
         aria-label="Team name"
+        data-team-name-field
         value={draft}
         maxLength={MAX_TEAM_NAME_LENGTH}
         onChange={(event) => {
@@ -66,6 +67,7 @@ export function TeamNameField({ name, onRename, className }: TeamNameFieldProps)
         setDraft(name);
       }}
       title="Rename team"
+      data-team-name-field
       className={cn(
         'group inline-flex h-8 max-w-full min-w-0 cursor-text items-center gap-1.5 rounded-md px-2 text-base font-medium text-fg transition-colors duration-120 ease-standard hover:bg-surface-2',
         className,

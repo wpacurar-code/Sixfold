@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ensureGames } from '@/data/hooks';
 import { SixfoldMark } from '@/features/shell';
+import { NEW_TEAM_EVENT } from '@/features/command-palette';
 import { NewTeamDialog, SavedTeams, whenTeamsHydrated } from '@/features/teams';
 import { Button } from '@/ui';
 
@@ -34,6 +35,17 @@ function HomePage() {
   const openCreate = () => {
     setCreating(true);
   };
+
+  // The command palette navigates here and then asks for the new-team dialog.
+  useEffect(() => {
+    const open = () => {
+      setCreating(true);
+    };
+    window.addEventListener(NEW_TEAM_EVENT, open);
+    return () => {
+      window.removeEventListener(NEW_TEAM_EVENT, open);
+    };
+  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-4 pt-12 pb-16 md:px-6 md:pt-20">
