@@ -1,8 +1,17 @@
+import { DockPanel } from './dock-panel';
+import { MobileDock } from './mobile-dock';
+import { DESKTOP_QUERY, useMediaQuery } from './use-media-query';
+
 /**
- * Contract stub. `TeamDock` renders the current team's six slots (desktop: sticky right column;
- * mobile: bottom bar + sheet). It reads the team via `useCurrentTeam()` and opens the member
- * editor by setting the `edit` search param of `/teams/$teamId/build` to the member uid.
+ * The current team's six slots. At ≥1024px a vertical panel that fills its container's height
+ * (header with a live summary, sortable slots, footer); below that, a fixed bottom bar of
+ * avatars that opens the same panel in a bottom sheet.
+ *
+ * Reads the team via `useCurrentTeam()` and opens the member editor by setting the `edit`
+ * search param of `/teams/$teamId/build` to the member uid. Empty slots focus the element with
+ * id `pokedex-search`.
  */
 export function TeamDock() {
-  return null;
+  const desktop = useMediaQuery(DESKTOP_QUERY, true);
+  return desktop ? <DockPanel className="h-full" /> : <MobileDock />;
 }

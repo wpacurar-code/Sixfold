@@ -5,6 +5,7 @@ import { cn } from '@/lib/cn';
 import { Input } from '@/ui';
 
 import { MAX_QUERY_LENGTH } from './search-schema';
+import { POKEDEX_SEARCH_ID } from '@/features/team-dock';
 
 export const SEARCH_DEBOUNCE_MS = 150;
 
@@ -58,6 +59,7 @@ export function SearchField({ value, onCommit, className }: SearchFieldProps) {
         className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint"
       />
       <Input
+        id={POKEDEX_SEARCH_ID}
         type="search"
         aria-label="Search Pokémon by name or number"
         placeholder="Search name or #number"
