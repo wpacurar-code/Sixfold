@@ -1,9 +1,47 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router';
+import { createFileRoute, notFound, Outlet } from '@tanstack/react-router';
+import { Suspense } from 'react';
+
+import { ensureGameData, useGameContext } from '@/data/hooks';
+import type { Team } from '@/domain';
+import {
+  CurrentTeamProvider,
+  loadTeam,
+  TeamLayoutSkeleton,
+  TeamNotFound,
+  useTeam,
+} from '@/features/teams';
 
 export const Route = createFileRoute('/teams/$teamId')({
+  loader: async ({ params, context }) => {
+    // The store hydrates from localStorage; wait for it rather than reading an empty store.
+    const team = await loadTeam(params.teamId);
+    // Router control flow: `notFound()` is designed to be thrown.
+    // eslint-disable-next-line @typescript-eslint/only-throw-error
+    if (!team) throw notFound();
+    await ensureGameData(context.queryClient, team.game);
+  },
+  pendingComponent: TeamLayoutSkeleton,
   component: TeamLayout,
+  notFoundComponent: TeamNotFound,
 });
 
 function TeamLayout() {
-  return <Outlet />;
+  const { teamId } = Route.useParams();
+  const team = useTeam(teamId);
+  // The team can disappear while open (deleted in another tab, or its creation undone).
+  if (!team) return <TeamNotFound />;
+  return (
+    <Suspense fallback={<TeamLayoutSkeleton />}>
+      <TeamContext team={team} />
+    </Suspense>
+  );
+}
+
+function TeamContext({ team }: { team: Team }) {
+  const ctx = useGameContext(team.game);
+  return (
+    <CurrentTeamProvider team={team} ctx={ctx}>
+      <Outlet />
+    </CurrentTeamProvider>
+  );
 }

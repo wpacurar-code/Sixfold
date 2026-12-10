@@ -91,7 +91,6 @@ import {
   TypeBadge,
   TypeDot,
   typeLabel,
-  UiProvider,
   useTheme,
   type Theme,
 } from '@/ui';
@@ -1019,67 +1018,65 @@ const NAV = [
 function GalleryPage() {
   const theme = useTheme();
   return (
-    <UiProvider>
-      <div className="min-h-dvh">
-        <header className="sticky top-0 z-40 border-b border-subtle bg-bg/85 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-6">
-            <div className="flex items-baseline gap-3">
-              <span className="text-md font-semibold tracking-heading">Field Lab</span>
-              <span className="text-sm text-muted">Sixfold design system</span>
-            </div>
-            <SegmentedControl
-              aria-label="Theme"
-              size="sm"
-              value={theme}
-              onValueChange={setTheme}
-              options={[
-                { value: 'light', label: 'Light', icon: <SunIcon aria-hidden /> },
-                { value: 'dark', label: 'Dark', icon: <MoonIcon aria-hidden /> },
-              ]}
-            />
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-40 border-b border-subtle bg-bg/85 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-6">
+          <div className="flex items-baseline gap-3">
+            <span className="text-md font-semibold tracking-heading">Field Lab</span>
+            <span className="text-sm text-muted">Sixfold design system</span>
           </div>
-        </header>
-        <div className="mx-auto flex max-w-6xl gap-10 px-6 py-10">
-          <nav
-            aria-label="Gallery sections"
-            className="sticky top-24 hidden h-fit w-36 shrink-0 lg:block"
-          >
-            <ul className="flex flex-col gap-1 text-sm">
-              {NAV.map(([id, label]) => (
-                <li key={id}>
-                  <a
-                    href={`#${id}`}
-                    className="block rounded-sm px-2 py-1 text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-fg"
-                  >
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <main className="flex min-w-0 flex-1 flex-col gap-16">
-            <div>
-              <h1 className="text-3xl font-semibold">Field Lab</h1>
-              <p className="mt-2 max-w-2xl text-md text-muted">
-                Precise, instrument-like, colour carries meaning. Every component in both themes;
-                use the switch above to compare.
-              </p>
-            </div>
-            <ColourSection />
-            <TypesSection theme={theme} />
-            <EffectivenessSection />
-            <TypographySection />
-            <ButtonsSection />
-            <BadgesSection />
-            <FormsSection />
-            <NavigationSection />
-            <OverlaysSection />
-            <FeedbackSection />
-            <PokemonSection />
-            <SurfacesSection />
-          </main>
+          <SegmentedControl
+            aria-label="Theme"
+            size="sm"
+            value={theme}
+            onValueChange={setTheme}
+            options={[
+              { value: 'light', label: 'Light', icon: <SunIcon aria-hidden /> },
+              { value: 'dark', label: 'Dark', icon: <MoonIcon aria-hidden /> },
+            ]}
+          />
         </div>
+      </header>
+      <div className="mx-auto flex max-w-6xl gap-10 px-6 py-10">
+        <nav
+          aria-label="Gallery sections"
+          className="sticky top-24 hidden h-fit w-36 shrink-0 lg:block"
+        >
+          <ul className="flex flex-col gap-1 text-sm">
+            {NAV.map(([id, label]) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className="block rounded-sm px-2 py-1 text-muted transition-colors duration-120 hover:bg-surface-2 hover:text-fg"
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <main className="flex min-w-0 flex-1 flex-col gap-16">
+          <div>
+            <h1 className="text-3xl font-semibold">Field Lab</h1>
+            <p className="mt-2 max-w-2xl text-md text-muted">
+              Precise, instrument-like, colour carries meaning. Every component in both themes; use
+              the switch above to compare.
+            </p>
+          </div>
+          <ColourSection />
+          <TypesSection theme={theme} />
+          <EffectivenessSection />
+          <TypographySection />
+          <ButtonsSection />
+          <BadgesSection />
+          <FormsSection />
+          <NavigationSection />
+          <OverlaysSection />
+          <FeedbackSection />
+          <PokemonSection />
+          <SurfacesSection />
+        </main>
       </div>
-    </UiProvider>
+    </div>
   );
 }

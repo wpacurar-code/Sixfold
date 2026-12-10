@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ShareRouteImport } from './routes/share'
 import { Route as DevUiRouteImport } from './routes/dev.ui'
 import { Route as TeamsTeamIdRouteImport } from './routes/teams.$teamId'
+import { Route as TeamsTeamIdIndexRouteImport } from './routes/teams.$teamId.index'
 import { Route as TeamsTeamIdAnalysisRouteImport } from './routes/teams.$teamId.analysis'
 import { Route as TeamsTeamIdBuildRouteImport } from './routes/teams.$teamId.build'
 import { Route as TeamsTeamIdCardRouteImport } from './routes/teams.$teamId.card'
@@ -36,6 +37,11 @@ const TeamsTeamIdRoute = TeamsTeamIdRouteImport.update({
   id: '/teams/$teamId',
   path: '/teams/$teamId',
   getParentRoute: () => rootRouteImport,
+} as any)
+const TeamsTeamIdIndexRoute = TeamsTeamIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TeamsTeamIdRoute,
 } as any)
 const TeamsTeamIdAnalysisRoute = TeamsTeamIdAnalysisRouteImport.update({
   id: '/analysis',
@@ -61,15 +67,16 @@ export interface FileRoutesByFullPath {
   '/teams/$teamId/analysis': typeof TeamsTeamIdAnalysisRoute
   '/teams/$teamId/build': typeof TeamsTeamIdBuildRoute
   '/teams/$teamId/card': typeof TeamsTeamIdCardRoute
+  '/teams/$teamId/': typeof TeamsTeamIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/share': typeof ShareRoute
   '/dev/ui': typeof DevUiRoute
-  '/teams/$teamId': typeof TeamsTeamIdRouteWithChildren
   '/teams/$teamId/analysis': typeof TeamsTeamIdAnalysisRoute
   '/teams/$teamId/build': typeof TeamsTeamIdBuildRoute
   '/teams/$teamId/card': typeof TeamsTeamIdCardRoute
+  '/teams/$teamId': typeof TeamsTeamIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +87,7 @@ export interface FileRoutesById {
   '/teams/$teamId/analysis': typeof TeamsTeamIdAnalysisRoute
   '/teams/$teamId/build': typeof TeamsTeamIdBuildRoute
   '/teams/$teamId/card': typeof TeamsTeamIdCardRoute
+  '/teams/$teamId/': typeof TeamsTeamIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,15 +99,16 @@ export interface FileRouteTypes {
     | '/teams/$teamId/analysis'
     | '/teams/$teamId/build'
     | '/teams/$teamId/card'
+    | '/teams/$teamId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/share'
     | '/dev/ui'
-    | '/teams/$teamId'
     | '/teams/$teamId/analysis'
     | '/teams/$teamId/build'
     | '/teams/$teamId/card'
+    | '/teams/$teamId'
   id:
     | '__root__'
     | '/'
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/teams/$teamId/analysis'
     | '/teams/$teamId/build'
     | '/teams/$teamId/card'
+    | '/teams/$teamId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -148,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeamsTeamIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teams/$teamId/': {
+      id: '/teams/$teamId/'
+      path: '/'
+      fullPath: '/teams/$teamId/'
+      preLoaderRoute: typeof TeamsTeamIdIndexRouteImport
+      parentRoute: typeof TeamsTeamIdRoute
+    }
     '/teams/$teamId/analysis': {
       id: '/teams/$teamId/analysis'
       path: '/analysis'
@@ -176,12 +193,14 @@ interface TeamsTeamIdRouteChildren {
   TeamsTeamIdAnalysisRoute: typeof TeamsTeamIdAnalysisRoute
   TeamsTeamIdBuildRoute: typeof TeamsTeamIdBuildRoute
   TeamsTeamIdCardRoute: typeof TeamsTeamIdCardRoute
+  TeamsTeamIdIndexRoute: typeof TeamsTeamIdIndexRoute
 }
 
 const TeamsTeamIdRouteChildren: TeamsTeamIdRouteChildren = {
   TeamsTeamIdAnalysisRoute: TeamsTeamIdAnalysisRoute,
   TeamsTeamIdBuildRoute: TeamsTeamIdBuildRoute,
   TeamsTeamIdCardRoute: TeamsTeamIdCardRoute,
+  TeamsTeamIdIndexRoute: TeamsTeamIdIndexRoute,
 }
 
 const TeamsTeamIdRouteWithChildren = TeamsTeamIdRoute._addFileChildren(
