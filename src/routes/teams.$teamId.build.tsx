@@ -1,9 +1,40 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, stripSearchParams } from '@tanstack/react-router';
+import { useCallback } from 'react';
 
+import {
+  applySearchPatch,
+  BUILD_SEARCH_DEFAULTS,
+  BuildPage,
+  BuildPageSkeleton,
+  BuildSearchSchema,
+  type SearchChangeOptions,
+  type SearchPatch,
+} from '@/features/pokedex';
+
+/**
+ * `/teams/$teamId/build`: the Pokédex and team dock. Every filter, the sort and the open member
+ * editor (`edit`) live in the URL; invalid values fall back to defaults, and defaults are
+ * stripped so URLs stay short.
+ */
 export const Route = createFileRoute('/teams/$teamId/build')({
-  component: Placeholder,
+  validateSearch: BuildSearchSchema,
+  search: { middlewares: [stripSearchParams(BUILD_SEARCH_DEFAULTS)] },
+  pendingComponent: BuildPageSkeleton,
+  component: BuildRoute,
 });
 
-function Placeholder() {
-  return <h2>build</h2>;
+function BuildRoute() {
+  const search = Route.useSearch({ structuralSharing: true });
+  const navigate = Route.useNavigate();
+  const onSearchChange = useCallback(
+    (patch: SearchPatch, { replace = false }: SearchChangeOptions = {}) => {
+      void navigate({
+        search: (prev) => applySearchPatch(prev, patch),
+        replace,
+        resetScroll: false,
+      });
+    },
+    [navigate],
+  );
+  return <BuildPage search={search} onSearchChange={onSearchChange} />;
 }
