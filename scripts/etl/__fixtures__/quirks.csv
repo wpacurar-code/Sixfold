@@ -1,0 +1,5 @@
+id,name,note,flag
+1,plain,,0
+2,"quoted, with comma","line one
+line twoafter form feed",1
+3,"say ""hi""",trailing,

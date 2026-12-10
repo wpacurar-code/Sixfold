@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repo": "PokeAPI/pokeapi",
+    "sha": "5787c890a4d0650e4c624bf1d17e5e7286b4500c",
+    "committedAt": "2026-12-03T13:30:39Z"
+  },
+  "files": {
+    "games": "games.4aedb349.json",
+    "pokemon": "pokemon.a4bf114f.json",
+    "moves": "moves.bc41835d.json",
+    "abilities": "abilities.f8989f30.json",
+    "items": "items.e1848948.json",
+    "typeChart": "type-chart.5780d18a.json",
+    "speciesText": "species-text.62415137.json"
+  },
+  "shards": {
+    "red-blue": "vg/red-blue.77307d5d.json",
+    "yellow": "vg/yellow.8375b644.json",
+    "gold-silver": "vg/gold-silver.3ac09ebf.json",
+    "crystal": "vg/crystal.43e94d1a.json",
+    "ruby-sapphire": "vg/ruby-sapphire.c970ad3c.json",
+    "emerald": "vg/emerald.c1d602d5.json",
+    "colosseum": "vg/colosseum.6b585248.json",
+    "xd": "vg/xd.efb5611f.json",
+    "firered-leafgreen": "vg/firered-leafgreen.d2f9a8b2.json",
+    "diamond-pearl": "vg/diamond-pearl.ee2953f7.json",
+    "platinum": "vg/platinum.0ad4c090.json",
+    "heartgold-soulsilver": "vg/heartgold-soulsilver.4d891786.json",
+    "black-white": "vg/black-white.5baac8b8.json",
+    "black-2-white-2": "vg/black-2-white-2.655aa09b.json",
+    "x-y": "vg/x-y.1d170c2f.json",
+    "omega-ruby-alpha-sapphire": "vg/omega-ruby-alpha-sapphire.140e02ea.json",
+    "sun-moon": "vg/sun-moon.9a5fc1bf.json",
+    "ultra-sun-ultra-moon": "vg/ultra-sun-ultra-moon.c293e02e.json",
+    "lets-go-pikachu-lets-go-eevee": "vg/lets-go-pikachu-lets-go-eevee.e0ada492.json",
+    "sword-shield": "vg/sword-shield.861aff84.json",
+    "brilliant-diamond-shining-pearl": "vg/brilliant-diamond-shining-pearl.2824411a.json",
+    "legends-arceus": "vg/legends-arceus.e16d3328.json",
+    "scarlet-violet": "vg/scarlet-violet.2938d8cb.json",
+    "legends-za": "vg/legends-za.861a183c.json",
+    "champions": "vg/champions.7ffaf467.json",
+    "national": "vg/national.6e2f2402.json"
+  }
+}

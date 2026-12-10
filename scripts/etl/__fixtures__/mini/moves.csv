@@ -1,0 +1,9 @@
+id,identifier,generation_id,type_id,power,pp,accuracy,priority,target_id,damage_class_id,effect_id,effect_chance,contest_type_id
+33,tackle,1,1,40,35,100,0,10,2,1,,
+53,flamethrower,1,10,90,15,100,0,10,3,5,10,
+85,thunderbolt,1,13,90,15,100,0,10,3,7,10,
+174,curse,2,8,,10,,0,10,1,110,,
+829,power-shift,8,1,0,10,,0,10,1,367,,
+622,breakneck-blitz--physical,7,1,,1,,0,10,2,1,,
+10001,shadow-rush,3,10002,55,,100,0,10,2,1,,
+98,quick-attack,1,1,40,30,100,1,10,2,104,,

@@ -1,0 +1,8 @@
+id,identifier,generation_id,evolves_from_species_id,evolution_chain_id,color_id,gender_rate,is_baby,is_legendary,is_mythical
+6,charizard,1,,2,8,1,0,0,0
+20,raticate,1,,8,2,4,0,0,0
+25,pikachu,1,,10,10,4,0,0,0
+26,raichu,1,25,10,10,4,0,0,0
+35,clefairy,1,,14,6,6,0,0,0
+382,kyogre,3,,191,2,-1,0,1,0
+1017,ogerpon,9,,,5,8,0,1,0

@@ -1,0 +1,6 @@
+move_id,changed_in_version_group_id,type_id,power,pp,accuracy,priority,target_id,effect_id,effect_chance
+33,1,,35,,95,,,,
+33,17,,50,,,,,,
+174,25,10001,,,,,,,
+85,20,,95,,,,,,
+98,20,,,,,,,1,

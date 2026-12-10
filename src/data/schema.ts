@@ -399,10 +399,10 @@ export const PoolEntrySchema = z.object({
   /** Team-eligible pokemon id (never a battle-only form). */
   id: posInt,
   /**
-   * Regional dex numbers keyed by dex slug. Empty when the Pokémon is only obtainable by
+   * Regional dex numbers keyed by dex slug (0 is valid: Victini is #000 in Unova). Empty when the Pokémon is only obtainable by
    * transfer (e.g. via HOME) — the UI exposes those behind a "Transfer only" toggle.
    */
-  dex: z.record(slug, posInt),
+  dex: z.record(slug, nonNegInt),
 });
 export type PoolEntry = z.infer<typeof PoolEntrySchema>;
 

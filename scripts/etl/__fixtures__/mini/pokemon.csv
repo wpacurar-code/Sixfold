@@ -1,0 +1,14 @@
+id,identifier,species_id,height,weight,base_experience,order,is_default
+6,charizard,6,17,905,,,1
+20,raticate,20,7,185,,,1
+25,pikachu,25,4,60,,,1
+26,raichu,26,8,300,,,1
+35,clefairy,35,6,75,,,1
+382,kyogre,382,45,3520,,,1
+1017,ogerpon,1017,12,398,,,1
+10034,charizard-mega-x,6,17,1105,,,0
+10035,charizard-mega-y,6,17,1005,,,0
+10077,kyogre-primal,382,98,4300,,,0
+10093,raticate-totem-alola,20,14,1050,,,0
+10100,raichu-alola,26,7,210,,,0
+10273,ogerpon-wellspring-mask,1017,12,398,,,0
