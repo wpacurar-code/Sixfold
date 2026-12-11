@@ -31,7 +31,7 @@ export function usePokedexResults(search: BuildSearch, ctx: GameContext): Pokede
     () =>
       filterPokemon(
         pool,
-        toPokemonFilters({ q, types, gens, legendary, mythical, evolved, minBst, move }),
+        toPokemonFilters({ q, types, gens, legendary, mythical, evolved, minBst, move }, ctx),
         ctx,
       ),
     [pool, ctx, q, types, gens, legendary, mythical, evolved, minBst, move],

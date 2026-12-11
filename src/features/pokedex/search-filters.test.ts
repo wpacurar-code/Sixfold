@@ -13,6 +13,7 @@ import {
   toggleType,
   toPokemonFilters,
   toPoolOptions,
+  unsupportedFiltersPatch,
 } from './search-filters';
 import { parseBuildSearch } from './search-schema';
 
@@ -20,7 +21,7 @@ const sv = fixtureContext('scarlet-violet');
 
 describe('toPokemonFilters', () => {
   it('maps nothing to no filters', () => {
-    expect(toPokemonFilters(parseBuildSearch({}))).toEqual({});
+    expect(toPokemonFilters(parseBuildSearch({}), sv)).toEqual({});
   });
 
   it('maps every URL filter to the domain shape', () => {
@@ -34,7 +35,7 @@ describe('toPokemonFilters', () => {
       minBst: 400,
       move: 89,
     });
-    expect(toPokemonFilters(search)).toEqual({
+    expect(toPokemonFilters(search, sv)).toEqual({
       q: 'chomp',
       types: ['dragon'],
       generations: [4],
@@ -44,6 +45,30 @@ describe('toPokemonFilters', () => {
       minBst: 400,
       learnsMove: 89,
     });
+  });
+});
+
+describe('filters the game cannot express', () => {
+  const rb = fixtureContext('red-blue');
+  const stale = parseBuildSearch({ dex: ['kitakami'], types: ['fairy', 'fire'], gens: [1, 9] });
+
+  it('are ignored when filtering', () => {
+    expect(toPokemonFilters(stale, rb)).toEqual({ types: ['fire'] });
+    expect(toPokemonFilters(stale, sv)).toEqual({ types: ['fairy', 'fire'], generations: [1, 9] });
+  });
+
+  it('get no chips, and no chip ever shows a dex slug', () => {
+    expect(activeFilters(stale, rb).map((chip) => chip.label)).toEqual(['Fire']);
+    expect(activeFilters(parseBuildSearch({ dex: ['nowhere'] }), sv)).toEqual([]);
+  });
+
+  it('are dropped by a patch, which is null when there is nothing to drop', () => {
+    expect(unsupportedFiltersPatch(stale, rb)).toEqual({
+      dex: undefined,
+      types: ['fire'],
+      gens: undefined,
+    });
+    expect(unsupportedFiltersPatch(stale, sv)).toBeNull();
   });
 });
 

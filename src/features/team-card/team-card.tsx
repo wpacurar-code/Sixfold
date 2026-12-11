@@ -208,16 +208,19 @@ function MemberPanel({ member }: { member: CardMember }) {
             {member.item && (
               <div className="flex min-w-0 items-center gap-1">
                 <dt className="sr-only">Item</dt>
-                <img
-                  src={itemSpriteUrl(member.item.slug)}
-                  alt=""
-                  width={20}
-                  height={20}
-                  crossOrigin="anonymous"
-                  loading="eager"
-                  className="-my-0.5 -ml-0.5 size-5 shrink-0 [image-rendering:pixelated]"
-                />
-                <dd className="truncate font-medium text-fg">{member.item.name}</dd>
+                {/* The sprite lives inside the <dd>: a <dl> group may only hold dt/dd. */}
+                <dd className="flex min-w-0 items-center gap-1">
+                  <img
+                    src={itemSpriteUrl(member.item.slug)}
+                    alt=""
+                    width={20}
+                    height={20}
+                    crossOrigin="anonymous"
+                    loading="eager"
+                    className="-my-0.5 -ml-0.5 size-5 shrink-0 [image-rendering:pixelated]"
+                  />
+                  <span className="truncate font-medium text-fg">{member.item.name}</span>
+                </dd>
               </div>
             )}
             {member.ability && (

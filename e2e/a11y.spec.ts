@@ -31,18 +31,6 @@ const seeded = svTeam({ id: 'e2e-a11y', name: 'Accessible six' });
  */
 const KNOWN: readonly KnownA11yIssue[] = [
   {
-    // The `--text-faint` token is ~3.5–3.95:1 in light and ~3.9–4.47:1 in dark (needs 4.5:1).
-    bug: 'A11Y-1: text-faint contrast',
-    rule: 'color-contrast',
-    node: /foreground color: #(7d8086|767b82)/,
-  },
-  {
-    // Item row in the team card's <dl>: the <img> sits directly in the dt/dd wrapper <div>.
-    bug: 'A11Y-2: team card <dl> structure',
-    rule: 'definition-list',
-    node: /team-card/,
-  },
-  {
     // aria-labels that do not contain the visible text (WCAG 2.5.3 Label in Name).
     bug: 'A11Y-3: label in name',
     rule: 'label-content-name-mismatch',
@@ -159,17 +147,14 @@ test.describe('known accessibility bugs', () => {
     expect(violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
   }
 
-  // A11Y-1: `--text-faint` (src/styles/tokens.css) fails 4.5:1 on surface/bg in both themes
-  // (BST label and "Up to 2" on build, "Any move", dex numbers in analysis suggestions and the
-  // palette, the heatmap legend's neutral "1×", share-error "Details:").
-  test.fixme('A11Y-1: text-faint meets 4.5:1 contrast on the build page', async ({ page }) => {
+  // A11Y-1 (fixed): `--text-faint` (src/styles/tokens.css) meets 4.5:1 on bg and every surface.
+  test('A11Y-1: text-faint meets 4.5:1 contrast on the build page', async ({ page }) => {
     await gotoBuild(page, seeded.id);
     await expectRuleClean(page, 'color-contrast');
   });
 
-  // A11Y-2: src/features/team-card/team-card.tsx, item row of the member <dl>: <img> is a
-  // direct child of the <div> group; move it inside the <dd>.
-  test.fixme('A11Y-2: the team card definition lists are well formed', async ({ page }) => {
+  // A11Y-2 (fixed): the item sprite in the team card's member <dl> sits inside its <dd>.
+  test('A11Y-2: the team card definition lists are well formed', async ({ page }) => {
     await page.goto(`/teams/${seeded.id}/card`);
     await expect(page.getByRole('button', { name: 'Download PNG' })).toBeVisible();
     await expectRuleClean(page, 'definition-list');

@@ -134,7 +134,7 @@ test.describe('member editor (Scarlet & Violet)', () => {
   // that entry with the plain build URL (src/features/pokedex/build-page.tsx, MemberEditorSheet
   // `onOpenChange` → `onSearchChange({ edit: undefined }, { replace: true })`). History is left
   // with two identical /build entries, so the first Back press after closing does nothing.
-  test.fixme('Back after closing the editor returns to the previous page', async ({ page }) => {
+  test('Back after closing the editor returns to the previous page', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('link', { name: /Editor SV/ }).click();
     await expect(page).toHaveURL(/\/build$/);

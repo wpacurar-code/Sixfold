@@ -105,13 +105,13 @@ describe('BuildPage', () => {
   it('shows an empty state that clears the filters', async () => {
     const team = teamOf('scarlet-violet', [memberOf('garchomp', 'scarlet-violet')]);
     const { user, currentSearch } = await setup(team, { q: 'nothing-matches', sort: 'name' });
-    expect(screen.getByText('No Pokémon match these filters')).toBeInTheDocument();
+    expect(await screen.findByText('No Pokémon match these filters')).toBeInTheDocument();
     expect(countAnnouncement()).toHaveTextContent('No Pokémon match');
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     await waitFor(() => {
       expect(currentSearch()).toEqual({ sort: 'name' });
     });
-    expect(screen.getByRole('grid', { name: 'Pokémon' })).toBeInTheDocument();
+    expect(await screen.findByRole('grid', { name: 'Pokémon' })).toBeInTheDocument();
   });
 
   it('opens the detail sheet from a card and returns focus to the grid on close', async () => {

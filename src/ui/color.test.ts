@@ -89,7 +89,11 @@ describe('neutral and semantic tokens', () => {
     ['text', 'bg', 7],
     ['text-muted', 'bg', 4.5],
     ['text-muted', 'surface-3', 4.5],
-    ['text-faint', 'bg', 3],
+    ['text-faint', 'bg', 4.5],
+    ['text-faint', 'surface-1', 4.5],
+    ['text-faint', 'surface-2', 4.5],
+    ['text-faint', 'surface-3', 4.5],
+    ['text-faint', 'surface-overlay', 4.5],
     ['accent-fg', 'accent', 4.5],
     ['accent-text', 'bg', 4.5],
     ['accent-text', 'surface-1', 4.5],
@@ -111,6 +115,14 @@ describe('neutral and semantic tokens', () => {
       expect(a, `--${fg}`).toBeDefined();
       expect(b, `--${bg}`).toBeDefined();
       if (a && b) expect(contrastRatio(a, b)).toBeGreaterThanOrEqual(min);
+    });
+
+    it('keeps text-faint a step quieter than text-muted', () => {
+      const bg = blocks[theme].get('bg');
+      const muted = blocks[theme].get('text-muted');
+      const faint = blocks[theme].get('text-faint');
+      if (!bg || !muted || !faint) throw new Error('missing neutral tokens');
+      expect(contrastRatio(faint, bg)).toBeLessThan(contrastRatio(muted, bg));
     });
   });
 });

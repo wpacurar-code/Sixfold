@@ -1,13 +1,11 @@
-import { getRouteApi } from '@tanstack/react-router';
 import { useMemo } from 'react';
 
 import { MAX_TEAM_SIZE, type TeamMember } from '@/domain';
+import { useOpenMemberEditor } from '@/features/member-editor';
 import { useCurrentTeam, useTeamsStore } from '@/features/teams';
 import { toast } from '@/ui';
 
 import { insertMember, slotName, slotInfo } from './dock-model';
-
-const buildRoute = getRouteApi('/teams/$teamId/build');
 
 /** Id of the Pokédex search input on the build page; empty slots focus it. */
 export const POKEDEX_SEARCH_ID = 'pokedex-search';
@@ -29,7 +27,7 @@ export interface DockActions {
 /** Slot actions bound to the current team, with undo toasts. Stable for the team route. */
 export function useDockActions(): DockActions {
   const { team, ctx, actions } = useCurrentTeam();
-  const navigate = buildRoute.useNavigate();
+  const openEditor = useOpenMemberEditor();
   const teamId = team.id;
 
   return useMemo((): DockActions => {
@@ -38,9 +36,7 @@ export function useDockActions(): DockActions {
       useTeamsStore.getState().teams[teamId]?.members ?? [];
 
     return {
-      edit: (uid) => {
-        void navigate({ search: (prev) => ({ ...prev, edit: uid }), resetScroll: false });
-      },
+      edit: openEditor,
       remove: (uid) => {
         const index = liveMembers().findIndex((m) => m.uid === uid);
         const removed = actions.removeMember(uid);
@@ -106,5 +102,5 @@ export function useDockActions(): DockActions {
         input.focus();
       },
     };
-  }, [actions, ctx, navigate, teamId]);
+  }, [actions, ctx, openEditor, teamId]);
 }

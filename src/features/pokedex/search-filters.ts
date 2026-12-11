@@ -3,7 +3,13 @@
  * the small state transitions the filter controls perform.
  */
 import type { TypeSlug } from '@/data/schema';
-import { typeName, type GameContext, type PokemonFilters, type PoolOptions } from '@/domain';
+import {
+  typeName,
+  typesInGen,
+  type GameContext,
+  type PokemonFilters,
+  type PoolOptions,
+} from '@/domain';
 
 import { MAX_TYPE_FILTERS, type BuildSearch, type BuildSearchInput } from './search-schema';
 
@@ -56,6 +62,46 @@ export function enabledDexes(
   return known === undefined || known.length === 0 ? 'all' : known;
 }
 
+/** Search keys whose values depend on the game (its dexes, its types, its generation). */
+type GameScopedKey = 'dex' | 'types' | 'gens';
+
+/**
+ * The dex, type and generation filters narrowed to what `ctx`'s game offers in the filter rail
+ * (dex toggles only when it has several dexes, generation chips only past Gen 1). A stale URL,
+ * e.g. after switching game, can then never filter by values the rail cannot show or undo.
+ */
+export function supportedFilters(
+  search: Pick<BuildSearch, GameScopedKey>,
+  ctx: GameContext,
+): Pick<BuildSearch, GameScopedKey> {
+  const { game } = ctx;
+  const dexes = game.dexes.length > 1 ? new Set(game.dexes.map((dex) => dex.slug)) : new Set();
+  const types = new Set(typesInGen(ctx.data.typeChart, game.generation));
+  const maxGen = game.generation > 1 ? game.generation : 0;
+  return {
+    dex: search.dex && nonEmpty(search.dex.filter((slug) => dexes.has(slug))),
+    types: search.types && nonEmpty(search.types.filter((type) => types.has(type))),
+    gens: search.gens && nonEmpty(search.gens.filter((gen) => gen <= maxGen)),
+  };
+}
+
+/** Patch removing the dex, type and generation values the game lacks; `null` when none. */
+export function unsupportedFiltersPatch(
+  search: Pick<BuildSearch, GameScopedKey>,
+  ctx: GameContext,
+): SearchPatch | null {
+  const supported = supportedFilters(search, ctx);
+  const patch: SearchPatch = {};
+  let changed = false;
+  for (const key of ['dex', 'types', 'gens'] as const) {
+    if ((supported[key]?.length ?? 0) !== (search[key]?.length ?? 0)) {
+      Object.assign(patch, { [key]: supported[key] });
+      changed = true;
+    }
+  }
+  return changed ? patch : null;
+}
+
 export function toPoolOptions(
   search: Pick<BuildSearch, 'dex' | 'transfers'>,
   ctx: GameContext,
@@ -65,13 +111,15 @@ export function toPoolOptions(
 
 export function toPokemonFilters(
   search: Pick<BuildSearch, Exclude<FilterKey, 'dex' | 'transfers'>>,
+  ctx: GameContext,
 ): PokemonFilters {
+  const { types, gens } = supportedFilters({ types: search.types, gens: search.gens }, ctx);
   const legendary = flag(search.legendary);
   const mythical = flag(search.mythical);
   return {
     ...(search.q === undefined ? {} : { q: search.q }),
-    ...(search.types === undefined ? {} : { types: search.types }),
-    ...(search.gens === undefined ? {} : { generations: search.gens }),
+    ...(types === undefined ? {} : { types }),
+    ...(gens === undefined ? {} : { generations: gens }),
     ...(legendary === undefined ? {} : { legendary }),
     ...(mythical === undefined ? {} : { mythical }),
     ...(search.evolved === undefined ? {} : { fullyEvolved: search.evolved === 'final' }),
@@ -115,31 +163,34 @@ const without = <T>(list: readonly T[] | undefined, value: T) =>
 /** One removable chip per active filter, in rail order. */
 export function activeFilters(search: BuildSearch, ctx: GameContext): ActiveFilter[] {
   const chips: ActiveFilter[] = [];
+  // Values the game cannot express get no chip (and filter nothing, see `toPokemonFilters`);
+  // removing a chip drops the stale values along with it.
+  const supported = supportedFilters(search, ctx);
   if (search.q !== undefined)
     chips.push({ id: 'q', label: `“${search.q}”`, remove: { q: undefined } });
-  for (const dex of search.dex ?? []) {
-    const name = ctx.game.dexes.find((d) => d.slug === dex)?.name ?? dex;
+  for (const dex of ctx.game.dexes) {
+    if (!supported.dex?.includes(dex.slug)) continue;
     chips.push({
-      id: `dex:${dex}`,
-      label: `${name} Dex`,
-      remove: { dex: without(search.dex, dex) },
+      id: `dex:${dex.slug}`,
+      label: `${dex.name} Dex`,
+      remove: { dex: without(supported.dex, dex.slug) },
     });
   }
   if (!search.transfers) {
     chips.push({ id: 'transfers', label: 'No transfers', remove: { transfers: undefined } });
   }
-  for (const type of search.types ?? []) {
+  for (const type of supported.types ?? []) {
     chips.push({
       id: `type:${type}`,
       label: typeName(ctx.data.typeChart, type),
-      remove: { types: without(search.types, type) },
+      remove: { types: without(supported.types, type) },
     });
   }
-  for (const gen of search.gens ?? []) {
+  for (const gen of supported.gens ?? []) {
     chips.push({
       id: `gen:${gen}`,
       label: `Gen ${gen}`,
-      remove: { gens: without(search.gens, gen) },
+      remove: { gens: without(supported.gens, gen) },
     });
   }
   if (search.legendary !== undefined) {

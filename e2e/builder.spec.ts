@@ -120,7 +120,7 @@ test.describe('builder filters', () => {
   // Suspected: src/features/game-select/game-switcher.tsx (no search reset on switch) and
   // src/features/pokedex/search-filters.ts (`activeFilters` should ignore/drop dexes, types and
   // gens that are not in `ctx.game`).
-  test.fixme('switching game drops filters the new game does not have', async ({ page }) => {
+  test('switching game drops filters the new game does not have', async ({ page }) => {
     await gotoBuild(
       page,
       empty.id,

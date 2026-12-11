@@ -1,15 +1,10 @@
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router';
 import { useCallback } from 'react';
 
-import {
-  applySearchPatch,
-  BUILD_SEARCH_DEFAULTS,
-  BuildPage,
-  BuildPageSkeleton,
-  BuildSearchSchema,
-  type SearchChangeOptions,
-  type SearchPatch,
-} from '@/features/pokedex';
+import { BuildPage, type SearchChangeOptions } from '@/features/pokedex/build-page';
+import { BuildPageSkeleton } from '@/features/pokedex/build-page-skeleton';
+import { applySearchPatch, type SearchPatch } from '@/features/pokedex/search-filters';
+import { BUILD_SEARCH_DEFAULTS, BuildSearchSchema } from '@/features/pokedex/search-schema';
 
 /**
  * `/teams/$teamId/build`: the Pokédex and team dock. Every filter, the sort and the open member

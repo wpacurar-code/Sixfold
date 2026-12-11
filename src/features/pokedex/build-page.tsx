@@ -11,7 +11,11 @@ import {
 } from 'react';
 
 import type { PokemonEntry } from '@/data/schema';
-import { MemberEditorSheet } from '@/features/member-editor';
+import {
+  MemberEditorSheet,
+  useCloseMemberEditor,
+  useOpenMemberEditor,
+} from '@/features/member-editor';
 import { TeamDock } from '@/features/team-dock';
 import { useCurrentTeam } from '@/features/teams';
 import { cn } from '@/lib/cn';
@@ -39,6 +43,7 @@ import {
   CLEAR_FILTERS,
   enabledDexes,
   resultsSignature,
+  unsupportedFiltersPatch,
   type SearchPatch,
 } from './search-filters';
 import type { BuildSearch } from './search-schema';
@@ -81,6 +86,13 @@ export function BuildPage({ search, onSearchChange }: BuildPageProps) {
   const { pool, results } = usePokedexResults(deferredSearch, ctx);
   const filters = activeFilters(search, ctx);
 
+  // After a game switch (or from a stale link) the URL may hold dexes, types or generations
+  // the game lacks. They are already ignored when filtering; drop them from the URL too.
+  useEffect(() => {
+    const patch = unsupportedFiltersPatch(search, ctx);
+    if (patch) onSearchChange(patch, { replace: true });
+  }, [search, ctx, onSearchChange]);
+
   const gridRef = useRef<PokemonGridHandle>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -88,12 +100,16 @@ export function BuildPage({ search, onSearchChange }: BuildPageProps) {
   const [railOpen, setRailOpen] = useState(true);
   const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
 
+  // Open and close are symmetric history operations (see editor-navigation.ts), shared with
+  // the dock so every way into the editor behaves the same on Back.
+  const pushEditor = useOpenMemberEditor();
+  const closeEditor = useCloseMemberEditor();
   const openEditor = useCallback(
     (uid: string) => {
       setDetailId(null);
-      onSearchChange({ edit: uid });
+      pushEditor(uid);
     },
-    [onSearchChange],
+    [pushEditor],
   );
   const { add, isFull, onTeam } = useAddToTeam(openEditor);
   const openDetails = useCallback((entry: PokemonEntry) => {
@@ -247,7 +263,7 @@ export function BuildPage({ search, onSearchChange }: BuildPageProps) {
       <MemberEditorSheet
         uid={search.edit}
         onOpenChange={(open) => {
-          if (!open) onSearchChange({ edit: undefined }, { replace: true });
+          if (!open) closeEditor();
         }}
       />
     </div>
