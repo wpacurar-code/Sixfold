@@ -27,3 +27,4 @@ Thumbs.db
 
 # TanStack Router generator scratch files
 .tanstack/
+dist-e2e/

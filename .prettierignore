@@ -8,3 +8,4 @@ public/data
 src/routeTree.gen.ts
 package-lock.json
 *.md
+dist-e2e

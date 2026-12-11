@@ -51,7 +51,7 @@ Output (`public/data/`, minified JSON, ≈6.0 MB raw / ≈1.1 MB gzipped in tota
 | ------------------------------ | ----------------------------------------------------------------------- | ------ | ----- |
 | `manifest.json`                | Source pin + hashed file names (the only unhashed file)                 | 2 KB   |       |
 | `games.<hash>.json`            | 25 selectable games + `national`, features, dexes, accents              | 13 KB  | 3 KB  |
-| `pokemon.<hash>.json`          | 1,330 Pokémon: 1,025 defaults, alternate/regional and battle-only forms | 885 KB | 87 KB |
+| `pokemon.<hash>.json`          | 1,330 Pokémon: 1,025 defaults, alternate/regional and battle-only forms | 921 KB | 91 KB |
 | `moves.<hash>.json`            | 920 moves incl. change history                                          | 211 KB | 30 KB |
 | `abilities.<hash>.json`        | 315 main-series abilities                                               | 46 KB  |       |
 | `items.<hash>.json`            | 349 held items and berries                                              | 64 KB  |       |
@@ -146,7 +146,7 @@ entries are `[moveId, level]` pairs (level `null` → 0) sorted by level then mo
 moves already learnable by a primary method. Rows for moves not in moves.json (shadow moves) are
 skipped so every referenced move exists.
 
-### Forms (`transform/forms.ts`, `transform/pokemon.ts`, `overrides/forms.ts`)
+### Forms (`transform/forms.ts`, `transform/pokemon.ts`, `overrides/forms.ts`, `overrides/evolutions.ts`)
 
 - Entries are keyed by `pokemon.id`; form flags come from the `pokemon_forms` row joined on
   `pokemon_forms.pokemon_id` (never `pokemon_forms.id`), preferring the default row, else the
@@ -177,6 +177,17 @@ skipped so every referenced move exists.
   `Toxtricity-Gmax`); exceptions live in `overrides/showdown-names.ts`. Names are unique (checked).
 - Evolution: `evolvesFrom` from `pokemon_species.evolves_from_species_id`; `evolvesTo` = species
   that evolve from this one (identical for all forms of a species).
+- `evolvesFromPokemonId` (optional in the contract, always emitted) is the exact pre-evolution
+  **form**, which the app uses for move inheritance. Upstream only links species, so it is
+  derived: the pre-evolution species' team-eligible form sharing the Pokémon's regional token
+  (`alola|galar|hisui|paldea`, Pikachu caps excluded), e.g. `darmanitan-galar-standard` ←
+  `darumaka-galar` and `goodra-hisui` ← `sliggoo-hisui`; otherwise the species' default form
+  (Alolan Raichu ← Pikachu). Evolutions that exist only from a regional form but are default
+  forms themselves cannot be derived from identifiers and are curated with sources in
+  `overrides/evolutions.ts`: Obstagoon, Perrserker, Cursola, Sirfetch'd, Mr. Rime, Runerigus
+  (Galar), Overqwil, Sneasler, Basculegion ♂/♀ (Hisui) and Clodsire (Paldea). Bloodmoon Ursaluna
+  is curated as `null` (it never evolves from Ursaring). `null` also means "does not evolve".
+  Data without the field (older builds) makes the app fall back to the same token rule.
 
 ### History
 
@@ -227,6 +238,9 @@ whole dataset (also run by `data:validate` and the committed-data tests):
 - Referential integrity: every pool entry has a learnset (and vice versa) and is team-eligible;
   every move, ability, battle-form item and shard item exists; every game has a shard; Showdown
   names are unique.
+- Evolutions: `evolvesFromPokemonId` is a team-eligible form of the `evolvesFrom` species, and is
+  `null` for an evolved Pokémon only when curated so (Bloodmoon Ursaluna). The committed-data
+  tests also check that every curated key exists and is applied.
 
 ## Warnings
 
@@ -241,7 +255,8 @@ Non-fatal data-quality notes are printed by the report (never written to disk). 
   so per-game item lists are generation-level approximations (Legends: Z-A and Champions receive
   the full Gen IX held-item list).
 - **Dex numbers are species-level**: Kantonian Tauros shows Paldea #223 because upstream numbers
-  species, not forms.
+  species, not forms. See [known limitations](known-limitations.md) for this and other
+  app-level gaps.
 - **Curse** was `???`-typed before Gen V; the schema has no slug for that type, so its type change
   is not recorded in `past`.
 - `move_changelog` revisions that only touch priority, target or effect are not represented.
