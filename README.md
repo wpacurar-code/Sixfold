@@ -35,6 +35,16 @@ worth sharing.
 - **Keyboard-first.** Press Ctrl+K for the command palette. The grid and dock work fully from the
   keyboard, and undo/redo is available everywhere.
 
+## Screenshots
+
+| Build                                   | Member editor                             |
+| --------------------------------------- | ----------------------------------------- |
+| ![Pokédex and team dock](docs/screenshots/build.png) | ![Member editor](docs/screenshots/editor.png) |
+
+| Analysis                                       | Home                                 |
+| ---------------------------------------------- | ------------------------------------ |
+| ![Team analysis](docs/screenshots/analysis.png) | ![Saved teams](docs/screenshots/home.png) |
+
 ## Quick start
 
 ```bash
