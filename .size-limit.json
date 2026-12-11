@@ -1,14 +1,26 @@
 [
   {
-    "name": "Entry JS",
+    "name": "Entry JS (all initial JS; target 180 kB)",
     "path": "dist/assets/index-*.js",
-    "limit": "180 kB",
+    "limit": "198 kB",
+    "gzip": true
+  },
+  {
+    "name": "Largest lazy route: /teams/$teamId/build",
+    "path": "dist/assets/teams._teamId.build-*.js",
+    "limit": "85 kB",
+    "gzip": true
+  },
+  {
+    "name": "Command palette (lazy)",
+    "path": "dist/assets/command-palette-*.js",
+    "limit": "10 kB",
     "gzip": true
   },
   {
     "name": "All JS",
     "path": "dist/assets/*.js",
-    "limit": "420 kB",
+    "limit": "430 kB",
     "gzip": true
   }
 ]

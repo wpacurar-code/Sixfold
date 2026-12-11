@@ -3,7 +3,9 @@ import { Suspense } from 'react';
 
 import { ensureGameData, useGameContext } from '@/data/hooks';
 import type { Team } from '@/domain';
-import { TeamDialogs } from '@/features/import-export';
+// A light host: the dialogs themselves load on first use (see TeamDialogs).
+import { TeamDialogs } from '@/features/import-export/team-dialogs';
+import { loadTeamBar } from '@/features/shell/load-team-bar';
 import {
   CurrentTeamProvider,
   loadTeam,
@@ -14,6 +16,8 @@ import {
 
 export const Route = createFileRoute('/teams/$teamId')({
   loader: async ({ params, context }) => {
+    // The shell's team bar is lazy; fetch it in parallel with the team's data.
+    void loadTeamBar();
     // The store hydrates from localStorage; wait for it rather than reading an empty store.
     const team = await loadTeam(params.teamId);
     // Router control flow: `notFound()` is designed to be thrown.

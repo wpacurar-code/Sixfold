@@ -7,7 +7,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { act, render, renderHook, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { EXPORT_SHOWDOWN_EVENT, IMPORT_SHOWDOWN_EVENT } from '@/features/command-palette';
 import { useShareHandler } from '@/features/shell';
@@ -21,6 +21,14 @@ import { TeamDialogs } from './team-dialogs';
 import { closeTeamDialog } from './team-dialogs-store';
 
 setupMswServer();
+
+/** The dialogs load lazily; the first open also loads game data. Allow for both under load. */
+const DIALOG_TIMEOUT = { timeout: 5000 };
+
+// Load the lazy dialog module up front so the tests measure behaviour, not module transform time.
+beforeAll(async () => {
+  await import('./team-dialog-view');
+});
 
 const team = svTeam();
 
@@ -64,7 +72,9 @@ describe('TeamDialogs', () => {
     act(() => {
       window.dispatchEvent(new CustomEvent(IMPORT_SHOWDOWN_EVENT));
     });
-    expect(await screen.findAllByRole('dialog', { name: 'Import from Showdown' })).toHaveLength(1);
+    expect(
+      await screen.findAllByRole('dialog', { name: 'Import from Showdown' }, DIALOG_TIMEOUT),
+    ).toHaveLength(1);
   });
 
   it('opens the export dialog with the team as Showdown text', async () => {
@@ -72,7 +82,7 @@ describe('TeamDialogs', () => {
     act(() => {
       window.dispatchEvent(new CustomEvent(EXPORT_SHOWDOWN_EVENT));
     });
-    await screen.findByRole('dialog', { name: 'Export to Showdown' });
+    await screen.findByRole('dialog', { name: 'Export to Showdown' }, DIALOG_TIMEOUT);
     const text = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Paldea Squad' });
     expect(text.value).toMatch(/^Chompy \(Garchomp\) \(F\) @ Choice Scarf/);
   });
@@ -84,7 +94,7 @@ describe('TeamDialogs', () => {
     act(() => {
       result.current?.(team.id);
     });
-    await screen.findByRole('dialog', { name: /Share “Paldea Squad”/ });
+    await screen.findByRole('dialog', { name: /Share “Paldea Squad”/ }, DIALOG_TIMEOUT);
     expect(screen.getByLabelText<HTMLInputElement>('Share link').value).toMatch(/\/share\?t=v1\./);
   });
 });

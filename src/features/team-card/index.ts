@@ -20,12 +20,7 @@ export {
 } from './export';
 export { cardMember, cardSummary, type CardMember, type CardSummary } from './model';
 export { ScaledCard } from './scaled-card';
-export {
-  SharedTeamPage,
-  SharedTeamSkeleton,
-  ShareLinkError,
-  type SharedTeamPageProps,
-  type ShareLinkErrorProps,
-} from './shared-team-page';
+export { SharedTeamPage, type SharedTeamPageProps } from './shared-team-page';
+export { SharedTeamSkeleton, ShareLinkError, type ShareLinkErrorProps } from './shared-team-states';
 export { TeamCard, type TeamCardProps } from './team-card';
 export { useCardExport, type CardExport, type CardExportTask } from './use-card-export';

@@ -1,14 +1,17 @@
 import { Link, useParams } from '@tanstack/react-router';
-import { Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 
 import { Skeleton } from '@/ui';
 
-import { TeamBar } from './team-bar';
+import { loadTeamBar } from './load-team-bar';
 import { TopBarActions } from './top-bar-actions';
 import { useShellHotkeys } from './use-shell-hotkeys';
 import { Wordmark } from './wordmark';
 
 export const MAIN_CONTENT_ID = 'main';
+
+/** Team routes only: loaded on demand, behind the Suspense skeleton below. */
+const TeamBar = lazy(() => loadTeamBar().then((module) => ({ default: module.TeamBar })));
 
 /** Top bar, main landmark and footer around every page. */
 export function AppShell({ children }: { children: ReactNode }) {

@@ -1,6 +1,11 @@
 /** Window event that opens the command palette (the palette feature listens for it). */
 export const COMMAND_PALETTE_EVENT = 'sixfold:command-palette';
 
+const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform);
+
+/** The platform's shortcut modifier, as shown in hints. */
+export const MOD_KEY = isMac ? '⌘' : 'Ctrl';
+
 export function openCommandPalette(): void {
   window.dispatchEvent(new CustomEvent(COMMAND_PALETTE_EVENT));
 }

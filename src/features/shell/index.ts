@@ -1,4 +1,5 @@
 export { AppShell, MAIN_CONTENT_ID } from './app-shell';
+export { loadTeamBar } from './load-team-bar';
 export { COMMAND_PALETTE_EVENT, isTypingTarget, openCommandPalette } from './commands';
 export {
   registerShareHandler,

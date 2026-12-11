@@ -1,8 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 
-import { loadSharedTeam } from '@/features/share';
-import { SharedTeamPage, SharedTeamSkeleton, ShareLinkError } from '@/features/team-card';
+import { SharedTeamPage } from '@/features/team-card/shared-team-page';
+// Light module: the pending state must not pull the card renderer into the route's main chunk.
+import { SharedTeamSkeleton, ShareLinkError } from '@/features/team-card/shared-team-states';
 
 /** `t` is the share payload; anything that isn't a string reads as "no payload". */
 const ShareSearchSchema = z.object({ t: z.string().catch('') });
@@ -10,7 +11,11 @@ const ShareSearchSchema = z.object({ t: z.string().catch('') });
 export const Route = createFileRoute('/share')({
   validateSearch: (search) => ShareSearchSchema.parse(search),
   loaderDeps: ({ search }) => ({ t: search.t }),
-  loader: ({ deps, context }) => loadSharedTeam(deps.t, context.queryClient),
+  // The decoder (lz-string, the share codec) loads with the page rather than the app.
+  loader: async ({ deps, context }) => {
+    const { loadSharedTeam } = await import('@/features/share/load');
+    return loadSharedTeam(deps.t, context.queryClient);
+  },
   pendingComponent: SharedTeamSkeleton,
   component: SharePage,
 });

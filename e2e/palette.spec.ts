@@ -55,13 +55,11 @@ test.describe('command palette', () => {
     await expect(trigger).toBeFocused();
   });
 
-  // BUG-3: an open request made while the palette chunk is loading is dropped.
-  // src/features/command-palette/lazy-command-palette.tsx: when `whenIdle` fires it sets
-  // `mounted`, which re-runs the effect and removes the host's COMMAND_PALETTE_EVENT listener;
-  // the real <CommandPalette> only subscribes once its lazy chunk has resolved. A click on
-  // "Open command palette" (or Ctrl+K) in that window does nothing. Seen in ~1 of 3 runs when
-  // clicking right after load; made deterministic here by holding the chunk request.
-  test.fixme('an open request during the palette chunk download is not lost', async ({ page }) => {
+  // BUG-3 (fixed): an open request made while the palette chunk is loading used to be dropped,
+  // because the lazy host stopped listening as soon as idle time mounted the palette, before the
+  // real <CommandPalette> had subscribed. The host now listens until the palette signals it is
+  // ready and replays the request. Made deterministic here by holding the chunk request.
+  test('an open request during the palette chunk download is not lost', async ({ page }) => {
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -72,7 +70,7 @@ test.describe('command palette', () => {
     });
     const requested = page.waitForRequest(PALETTE_CHUNK);
     await page.goto('/');
-    await requested; // the idle preload has started (host listener already removed)
+    await requested; // the idle preload has started; the palette has not subscribed yet
     await page.getByRole('button', { name: 'Open command palette' }).click();
     release();
     await expect(palette(page)).toBeVisible();

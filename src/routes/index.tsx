@@ -1,11 +1,13 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { ensureGames } from '@/data/hooks';
+import { ensureGames, prefetchDataset } from '@/data/hooks';
 import { SixfoldMark } from '@/features/shell';
-import { NEW_TEAM_EVENT } from '@/features/command-palette';
-import { NewTeamDialog, SavedTeams, whenTeamsHydrated } from '@/features/teams';
+import { NEW_TEAM_EVENT } from '@/features/command-palette/events';
+import { NewTeamDialog, SavedTeams, useTeamsList, whenTeamsHydrated } from '@/features/teams';
+import { whenIdle } from '@/lib/idle';
 import { Button } from '@/ui';
 
 export const Route = createFileRoute('/')({
@@ -30,8 +32,36 @@ const STEPS = [
   },
 ] as const;
 
+/**
+ * Once the home page is idle, warm what the next click most likely needs: the most recent team's
+ * builder (its route code, the team bar and the game data), or for a first visit the dataset and
+ * the builder's code. Skipped when the user asked the browser to save data.
+ */
+function usePreloadNextPage(latestTeamId: string | undefined) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
+      .connection;
+    if (connection?.saveData) return;
+    return whenIdle(() => {
+      if (latestTeamId !== undefined) {
+        router
+          .preloadRoute({ to: '/teams/$teamId/build', params: { teamId: latestTeamId } })
+          .catch(() => undefined);
+      } else {
+        void prefetchDataset(queryClient);
+        void router
+          .loadRouteChunk(router.routesById['/teams/$teamId/build'])
+          ?.catch(() => undefined);
+      }
+    });
+  }, [latestTeamId, queryClient, router]);
+}
+
 function HomePage() {
   const [creating, setCreating] = useState(false);
+  usePreloadNextPage(useTeamsList()[0]?.id);
   const openCreate = () => {
     setCreating(true);
   };

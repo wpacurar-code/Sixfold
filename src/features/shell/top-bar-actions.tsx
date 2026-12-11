@@ -1,31 +1,23 @@
-import {
-  CommandIcon,
-  EllipsisIcon,
-  MoonIcon,
-  Redo2Icon,
-  SearchIcon,
-  SunIcon,
-  Undo2Icon,
-} from 'lucide-react';
+import { EllipsisIcon, MoonIcon, Redo2Icon, SearchIcon, SunIcon, Undo2Icon } from 'lucide-react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { useTeamHistory } from '@/features/teams';
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuShortcut,
-  DropdownMenuTrigger,
-  IconButton,
-  Kbd,
-  setTheme,
-  useTheme,
-} from '@/ui';
+import { whenIdle } from '@/lib/idle';
+import { Button, IconButton, Kbd, setTheme, useTheme } from '@/ui';
 
-import { openCommandPalette } from './commands';
+import { MOD_KEY as MOD, openCommandPalette } from './commands';
 
-const isMac = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform);
-const MOD = isMac ? '⌘' : 'Ctrl';
+const MoreActionsMenu = lazy(() =>
+  import('./more-actions-menu').then((module) => ({ default: module.MoreActionsMenu })),
+);
+
+/** Below Tailwind's `sm` breakpoint, where the More actions menu is shown. */
+const SMALL_SCREEN = '(max-width: 39.99rem)';
+
+function isSmallScreen(): boolean {
+  // Not every environment implements matchMedia (jsdom, in tests).
+  return typeof window.matchMedia === 'function' && window.matchMedia(SMALL_SCREEN).matches;
+}
 
 function Shortcut({ keys }: { keys: readonly string[] }) {
   return (
@@ -93,42 +85,44 @@ export function TopBarActions() {
         </Button>
       </div>
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <IconButton
-            label="More actions"
-            icon={<EllipsisIcon />}
-            size="sm"
-            tooltipSide="bottom"
-            className="sm:hidden"
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem disabled={!canUndo} onSelect={undo}>
-            <Undo2Icon aria-hidden />
-            Undo
-            <DropdownMenuShortcut>{MOD} Z</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={!canRedo} onSelect={redo}>
-            <Redo2Icon aria-hidden />
-            Redo
-            <DropdownMenuShortcut>{MOD} ⇧ Z</DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => {
-              setTheme(nextTheme);
-            }}
-          >
-            {theme === 'dark' ? <SunIcon aria-hidden /> : <MoonIcon aria-hidden />}
-            {themeLabel}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={openCommandPalette}>
-            <CommandIcon aria-hidden />
-            Command palette
-            <DropdownMenuShortcut>{MOD} K</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <MoreActions />
     </>
+  );
+}
+
+/**
+ * Small screens: undo, redo, theme and the palette in one menu. The menu code loads when the
+ * browser is idle (on small screens, where the menu shows); until then an identical trigger stands
+ * in, and a click on it loads the menu and opens it.
+ */
+function MoreActions() {
+  const [load, setLoad] = useState(false);
+  const [openOnLoad, setOpenOnLoad] = useState(false);
+  useEffect(() => {
+    if (load || !isSmallScreen()) return;
+    return whenIdle(() => {
+      setLoad(true);
+    });
+  }, [load]);
+
+  const placeholder = (
+    <IconButton
+      label="More actions"
+      icon={<EllipsisIcon />}
+      size="sm"
+      tooltipSide="bottom"
+      className="sm:hidden"
+      aria-haspopup="menu"
+      onClick={() => {
+        setOpenOnLoad(true);
+        setLoad(true);
+      }}
+    />
+  );
+  if (!load) return placeholder;
+  return (
+    <Suspense fallback={placeholder}>
+      <MoreActionsMenu defaultOpen={openOnLoad} />
+    </Suspense>
   );
 }
