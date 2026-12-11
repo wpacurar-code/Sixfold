@@ -8,6 +8,10 @@ import {
   defaultEvs,
   defaultIvs,
   gen12Dvs,
+  hasHiddenPower,
+  HIDDEN_POWER_TYPES,
+  hiddenPowerIvs,
+  hiddenPowerType,
   STAT_LABEL_LIST,
   type StatInput,
 } from './calc';
@@ -134,5 +138,62 @@ describe('defaults and labels', () => {
     expect(defaultEvs('modern')).toEqual(ZERO);
     expect(defaultEvs('gen12')).toEqual([252, 252, 252, 252, 252, 252]);
     expect(STAT_LABEL_LIST).toEqual(['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe']);
+  });
+});
+
+describe('Hidden Power', () => {
+  it('uses the IV parity formula in Gen 3+', () => {
+    expect(hiddenPowerType(IV31, 'modern')).toBe('dark');
+    expect(hiddenPowerType([31, 30, 30, 31, 31, 31], 'modern')).toBe('ice');
+    expect(hiddenPowerType([31, 31, 31, 31, 30, 31], 'modern')).toBe('steel');
+    expect(hiddenPowerType(ZERO, 'modern')).toBe('fighting');
+    // Only the lowest bit matters: 0 and 30 behave alike.
+    expect(hiddenPowerType([31, 0, 0, 31, 31, 31], 'modern')).toBe('ice');
+  });
+
+  it('uses the Atk/Def DV bits in Gen 2', () => {
+    expect(hiddenPowerType([15, 15, 15, 15, 15, 15], 'gen12')).toBe('dark');
+    expect(hiddenPowerType([15, 15, 13, 15, 15, 15], 'gen12')).toBe('ice');
+    expect(hiddenPowerType([0, 12, 12, 0, 0, 0], 'gen12')).toBe('fighting');
+    // Modern IVs left on a Gen 2 member are read as clamped DVs.
+    expect(hiddenPowerType(IV31, 'gen12')).toBe('dark');
+  });
+
+  it.each(HIDDEN_POWER_TYPES)('canonical %s IVs give that type in both systems', (type) => {
+    const modern = hiddenPowerIvs(type, 'modern');
+    const dvs = hiddenPowerIvs(type, 'gen12');
+    expect(modern && hiddenPowerType(modern, 'modern')).toBe(type);
+    expect(dvs && hiddenPowerType(dvs, 'gen12')).toBe(type);
+    expect(modern?.every((iv) => iv >= 30)).toBe(true);
+    expect(dvs && gen12Dvs(dvs)).toEqual(dvs);
+  });
+
+  it("matches Showdown's spreads and rejects impossible types", () => {
+    expect(hiddenPowerIvs('fire', 'modern')).toEqual([31, 30, 31, 30, 31, 30]);
+    expect(hiddenPowerIvs('ice', 'gen12')).toEqual([15, 15, 13, 15, 15, 15]);
+    expect(hiddenPowerIvs('normal', 'modern')).toBeNull();
+    expect(hiddenPowerIvs('fairy', 'gen12')).toBeNull();
+  });
+
+  it('exists only in Gen 2–7 games with IVs', () => {
+    const game = (generation: number, statSystem: 'gen12' | 'modern' | 'simplified') => ({
+      generation,
+      features: { statSystem } as never,
+    });
+    expect(hasHiddenPower(game(1, 'gen12'))).toBe(false);
+    expect(hasHiddenPower(game(2, 'gen12'))).toBe(true);
+    expect(hasHiddenPower(game(7, 'modern'))).toBe(true);
+    expect(hasHiddenPower(game(7, 'simplified'))).toBe(false);
+    expect(hasHiddenPower(game(8, 'modern'))).toBe(false);
+  });
+
+  it('always yields a type', () => {
+    const iv = fc.integer({ min: 0, max: 31 });
+    fc.assert(
+      fc.property(fc.tuple(iv, iv, iv, iv, iv, iv), (ivs) => {
+        expect(HIDDEN_POWER_TYPES).toContain(hiddenPowerType(ivs, 'modern'));
+        expect(HIDDEN_POWER_TYPES).toContain(hiddenPowerType(ivs, 'gen12'));
+      }),
+    );
   });
 });

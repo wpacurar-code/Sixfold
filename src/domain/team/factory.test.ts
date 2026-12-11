@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { fixtureContext, fixtureMove } from '@/test/fixtures/data';
+import { fixtureContext, fixtureMove, fixturePokemon } from '@/test/fixtures/data';
 
-import { createMember, createTeam, defaultLevel } from './factory';
+import { svGarchomp } from '@/test/fixtures/teams';
+
+import { createMember, createTeam, defaultLevel, normalizeMemberForGame } from './factory';
+import { validateMember } from './validate';
 import { TeamMemberSchema, TeamSchema } from './model';
 
 const moveId = (slug: string) => fixtureMove(slug).id;
@@ -106,5 +109,31 @@ describe('defaultLevel', () => {
     const rb = fixtureContext('red-blue');
     const sv = fixtureContext('scarlet-violet');
     expect([defaultLevel(rb), defaultLevel(sv)]).toEqual([100, 50]);
+  });
+});
+
+describe('normalizeMemberForGame', () => {
+  const rb = fixtureContext('red-blue');
+  const sv = fixtureContext('scarlet-violet');
+
+  it('clamps IVs to DVs, shares the Special DV and derives the HP DV in Gen 1/2', () => {
+    const member = svGarchomp({ ivs: [31, 31, 20, 14, 31, 0] });
+    const normalized = normalizeMemberForGame(member, rb);
+    // Atk 15 (odd), Def 15 (odd), Spe 0 (even), Special 14 (even) → HP DV 0b1100 = 12.
+    expect(normalized.ivs).toEqual([12, 15, 15, 14, 14, 0]);
+    expect(normalized).toEqual({ ...member, ivs: [12, 15, 15, 14, 14, 0] });
+  });
+
+  it('leaves the derived fields clear of validation errors after a game switch', () => {
+    const snorlax = createMember(fixturePokemon('snorlax').id, 's', sv);
+    const moved = normalizeMemberForGame(snorlax, rb);
+    expect(validateMember(moved, rb).filter((i) => i.field === 'ivs')).toEqual([]);
+  });
+
+  it('returns the same object when nothing changes, and ignores other stat systems', () => {
+    const member = createMember(fixturePokemon('snorlax').id, 's', rb);
+    expect(normalizeMemberForGame(member, rb)).toBe(member);
+    const modern = svGarchomp({ ivs: [31, 0, 31, 31, 31, 31] });
+    expect(normalizeMemberForGame(modern, sv)).toBe(modern);
   });
 });

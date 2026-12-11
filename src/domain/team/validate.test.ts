@@ -163,6 +163,20 @@ describe('validateMember', () => {
         )?.message,
       ).toBe('Atk DV must be between 0 and 15.');
     });
+
+    it('ignores the derived HP and Sp. Def DVs in Gen 1/2 (read-only in the editor)', () => {
+      // An SV member (IVs 31) moved to a Gen 1/2 game: only the editable DVs are reported.
+      const issues = validateMember(
+        memberOf('snorlax', 'red-blue', { ivs: [31, 31, 31, 31, 31, 31] }),
+        rb,
+      ).filter((i) => i.code === 'iv-out-of-range');
+      expect(issues.map((i) => i.index)).toEqual([1, 2, 3, 5]);
+      expect(
+        codes(
+          validateMember(memberOf('snorlax', 'red-blue', { ivs: [31, 15, 15, 15, 31, 15] }), rb),
+        ),
+      ).not.toContain('iv-out-of-range');
+    });
   });
 
   describe('moves', () => {

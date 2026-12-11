@@ -31,7 +31,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export type MigrationResult =
-  { readonly ok: true; readonly state: unknown } | { readonly ok: false; readonly reason: string };
+  | { readonly ok: true; readonly state: unknown }
+  | {
+      readonly ok: false;
+      readonly reason: string;
+      /** Saved by a newer build: the data is fine, this build just cannot read it. */
+      readonly newerVersion: boolean;
+    };
 
 /** v0 → v1: array to id-keyed record plus explicit order; backfill `createdAt`. */
 function v0ToV1(state: unknown): unknown {
@@ -60,23 +66,30 @@ const STEPS: Readonly<Record<number, (state: unknown) => unknown>> = {
  */
 export function migrateTeamsState(persisted: unknown, fromVersion: number): MigrationResult {
   if (!Number.isInteger(fromVersion) || fromVersion < 0) {
-    return { ok: false, reason: `unknown storage version ${String(fromVersion)}` };
+    return {
+      ok: false,
+      reason: `unknown storage version ${String(fromVersion)}`,
+      newerVersion: false,
+    };
   }
   if (fromVersion > TEAMS_STORE_VERSION) {
     return {
       ok: false,
       reason: `saved by a newer version of Sixfold (storage v${fromVersion}, this build reads v${TEAMS_STORE_VERSION})`,
+      newerVersion: true,
     };
   }
   let state = persisted;
   try {
     for (let version = fromVersion; version < TEAMS_STORE_VERSION; version++) {
       const step = STEPS[version];
-      if (!step) return { ok: false, reason: `no migration from storage v${version}` };
+      if (!step) {
+        return { ok: false, reason: `no migration from storage v${version}`, newerVersion: false };
+      }
       state = step(state);
     }
   } catch (error) {
-    return { ok: false, reason: `migration failed: ${String(error)}` };
+    return { ok: false, reason: `migration failed: ${String(error)}`, newerVersion: false };
   }
   return { ok: true, state };
 }

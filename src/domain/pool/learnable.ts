@@ -17,10 +17,16 @@ export interface LearnableMove {
   readonly sources: readonly LearnSource[];
 }
 
-const pokemonBySlug = memoizeWeak(
-  (data: Dataset): ReadonlyMap<string, PokemonEntry> =>
-    new Map([...data.pokemon.values()].map((p) => [p.slug, p])),
-);
+/** Every form of each species, by id. */
+const formsBySpecies = memoizeWeak((data: Dataset): ReadonlyMap<number, PokemonEntry[]> => {
+  const map = new Map<number, PokemonEntry[]>();
+  for (const p of [...data.pokemon.values()].sort((a, b) => a.id - b.id)) {
+    const list = map.get(p.speciesId) ?? [];
+    list.push(p);
+    map.set(p.speciesId, list);
+  }
+  return map;
+});
 
 /**
  * The shard learnset used for a pokemon id: its own, else its species' default form's (forms
@@ -35,24 +41,42 @@ export function learnsetFor(pokemonId: number, ctx: GameContext): Learnset | und
   return defaultId === undefined ? undefined : ctx.shard.learnsets[String(defaultId)];
 }
 
-/** Form suffix of a regional form's slug, e.g. `-alola` for `raichu-alola`. */
-const regionalSuffix = (entry: PokemonEntry): string | null =>
-  entry.formKind === 'regional' && entry.slug.startsWith(`${entry.speciesSlug}-`)
-    ? entry.slug.slice(entry.speciesSlug.length)
-    : null;
+const REGIONAL_TOKENS: ReadonlySet<string> = new Set(['alola', 'galar', 'hisui', 'paldea']);
 
 /**
- * The pre-evolution form a Pokémon inherits moves from: the matching regional form when the
- * shard has a learnset for it (e.g. a Galarian evolution inherits from the Galarian
- * pre-evolution), otherwise the pre-evolution species' default form.
+ * Regional token of a form's slug (`raichu-alola` → `alola`, `darmanitan-galar-standard` →
+ * `galar`); `null` for non-regional forms.
+ */
+const regionalToken = (entry: PokemonEntry): string | null => {
+  if (entry.slug === entry.speciesSlug || !entry.slug.startsWith(`${entry.speciesSlug}-`)) {
+    return null;
+  }
+  const tokens = entry.slug.slice(entry.speciesSlug.length + 1).split('-');
+  if (tokens.includes('cap')) return null;
+  return tokens.find((token) => REGIONAL_TOKENS.has(token)) ?? null;
+};
+
+/**
+ * The pre-evolution form a Pokémon inherits moves from. The data names it exactly
+ * (`evolvesFromPokemonId`, curated in the ETL for evolutions that only exist from a regional
+ * form, such as Clodsire ← Paldean Wooper). Data without that field falls back to the
+ * pre-evolution species' form with the same regional token when the shard has a learnset for
+ * it (Galarian Darmanitan ← Galarian Darumaka), otherwise its default form.
  */
 function preEvolution(entry: PokemonEntry, ctx: GameContext): PokemonEntry | undefined {
+  if (entry.evolvesFromPokemonId !== undefined) {
+    return entry.evolvesFromPokemonId === null
+      ? undefined
+      : ctx.data.pokemon.get(entry.evolvesFromPokemonId);
+  }
   if (entry.evolvesFrom === null) return undefined;
   const preDefaultId = ctx.data.defaultFormBySpecies.get(entry.evolvesFrom);
   const preDefault = preDefaultId === undefined ? undefined : ctx.data.pokemon.get(preDefaultId);
-  const suffix = regionalSuffix(entry);
-  if (preDefault && suffix !== null) {
-    const regional = pokemonBySlug(ctx.data).get(`${preDefault.speciesSlug}${suffix}`);
+  const token = regionalToken(entry);
+  if (token !== null) {
+    const regional = formsBySpecies(ctx.data)
+      .get(entry.evolvesFrom)
+      ?.find((form) => regionalToken(form) === token && !form.battleOnly);
     if (regional && ctx.shard.learnsets[String(regional.id)]) return regional;
   }
   return preDefault;

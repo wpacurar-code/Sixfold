@@ -152,3 +152,32 @@ export function resolveMegaStone(
   if (first === undefined || first.score < MIN_STEM_MATCH) return null;
   return second?.score === first.score ? null : first.id;
 }
+
+/** The regional token of a form (`darmanitan-galar-standard` → `galar`), ignoring Pikachu caps. */
+export function regionalToken(slug: string, speciesSlug: string): string | null {
+  const tokens = formTokens(slug, speciesSlug);
+  if (tokens.includes('cap')) return null;
+  return tokens.find((token) => REGIONAL_TOKENS.has(token)) ?? null;
+}
+
+/**
+ * The pre-evolution form a Pokémon evolves from, among the team-eligible forms of its
+ * pre-evolution species: the form with the same regional token (Galarian Darmanitan ←
+ * Galarian Darumaka, `-galar-standard` included), else the species' default form. Evolutions
+ * that only exist from a regional form but are default forms themselves (Clodsire, Obstagoon…)
+ * cannot be derived from identifiers and are curated in `overrides/evolutions.ts`.
+ */
+export function findPreEvolutionForm(
+  slug: string,
+  speciesSlug: string,
+  preSpeciesSlug: string,
+  candidates: readonly FormRef[],
+): FormRef | null {
+  const token = regionalToken(slug, speciesSlug);
+  const sorted = [...candidates].sort((a, b) => a.id - b.id);
+  const regional =
+    token === null
+      ? undefined
+      : sorted.find((c) => regionalToken(c.slug, preSpeciesSlug) === token);
+  return regional ?? sorted.find((c) => c.isDefault) ?? null;
+}

@@ -5,6 +5,7 @@
  */
 import type { GameShard, PokemonEntry } from '../../src/data/schema.ts';
 import type { Dataset } from './dataset.ts';
+import { PRE_EVOLUTION_FORMS } from './overrides/evolutions.ts';
 
 export type DataBundle = Omit<Dataset, 'warnings'>;
 
@@ -157,7 +158,28 @@ const referenceChecks: Check = (data, failures) => {
   }
 };
 
-const CHECKS: readonly Check[] = [countChecks, factChecks, referenceChecks];
+/**
+ * `evolvesFromPokemonId` names a team-eligible form of the `evolvesFrom` species, and is only
+ * `null` for Pokémon that do not evolve or are curated as not obtainable by evolution.
+ */
+const evolutionChecks: Check = (data, failures) => {
+  const pokemon = new Map(data.pokemon.pokemon.map((p) => [p.id, p]));
+  for (const p of data.pokemon.pokemon) {
+    const preId = p.evolvesFromPokemonId ?? null;
+    if (preId === null) {
+      if (p.evolvesFrom !== null && PRE_EVOLUTION_FORMS[p.slug] !== null) {
+        failures.push(`${p.slug}: evolves from species ${String(p.evolvesFrom)} but has no form`);
+      }
+      continue;
+    }
+    const pre = pokemon.get(preId);
+    if (!pre || pre.battleOnly || pre.speciesId !== p.evolvesFrom) {
+      failures.push(`${p.slug}: pre-evolution ${String(preId)} is not a form of its species`);
+    }
+  }
+};
+
+const CHECKS: readonly Check[] = [countChecks, factChecks, referenceChecks, evolutionChecks];
 
 /** Returns a list of human-readable failures (empty when every invariant holds). */
 export function checkInvariants(data: DataBundle): string[] {

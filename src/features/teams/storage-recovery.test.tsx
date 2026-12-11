@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { renderWithProviders } from '@/test/render';
 
-import { recoveryMessage, useStorageRecoveryNotice } from './storage-recovery';
+import { recoveryDescription, recoveryMessage, useStorageRecoveryNotice } from './storage-recovery';
 import { useTeamsStore } from './store';
 
 function Notice() {
@@ -29,6 +29,19 @@ describe('storage recovery notice', () => {
       await screen.findByText("1 saved team couldn't be read and was set aside"),
     ).toBeInTheDocument();
     expect(useTeamsStore.getState().recovery).toBeNull();
+  });
+
+  it('explains read-only storage when teams come from a newer version', async () => {
+    const recovery = { quarantined: 0, corrupt: false, readOnly: true };
+    expect(recoveryMessage(recovery)).toBe('Your teams were saved by a newer version of Sixfold');
+    expect(recoveryDescription(recovery)).toMatch(/won't be saved/);
+    expect(recoveryDescription({ quarantined: 1, corrupt: false })).toMatch(/A copy is kept/);
+    useTeamsStore.setState({ recovery });
+    renderWithProviders(<Notice />);
+    expect(
+      await screen.findByText('Your teams were saved by a newer version of Sixfold'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Reload the page to use the latest version/)).toBeInTheDocument();
   });
 
   it('does nothing when nothing was recovered', () => {

@@ -103,6 +103,55 @@ describe('learnableMoves', () => {
     expect(moves.some((m) => m.moveId === id('thunder-punch'))).toBe(false);
   });
 
+  describe('pre-evolution forms', () => {
+    const pikachuAlola: PokemonEntry = {
+      ...fixturePokemon('pikachu'),
+      id: 99001,
+      slug: 'pikachu-alola',
+      formKind: 'regional',
+      isDefault: false,
+    };
+    const shard: GameShard = {
+      ...fixtureShards['scarlet-violet'],
+      learnsets: {
+        ...fixtureShards['scarlet-violet'].learnsets,
+        '99001': { levelUp: [[id('surf'), 1]], machine: [], egg: [], tutor: [], other: [] },
+      },
+    };
+    const contextWith = (...extra: PokemonEntry[]) => {
+      const replaced = new Set(extra.map((p) => p.id));
+      const data = createDataset({
+        ...fixtureFiles,
+        pokemon: [...fixtureFiles.pokemon.filter((p) => !replaced.has(p.id)), ...extra],
+      });
+      return createGameContext(data, sv.game, shard);
+    };
+    const viaOf = (pokemonId: number, ctx: ReturnType<typeof contextWith>) =>
+      new Set(learnableMoves(pokemonId, ctx).flatMap((m) => m.sources.map((s) => s.via)));
+
+    it('follows evolvesFromPokemonId for a default form that evolves from a regional one', () => {
+      // Like Clodsire ← Paldean Wooper: a default form whose only pre-evolution is regional.
+      const raichu = { ...fixturePokemon('raichu'), evolvesFromPokemonId: 99001 };
+      const ctx = contextWith(pikachuAlola, raichu);
+      // The fake Alolan Pikachu keeps Pikachu's own link to Pichu (172).
+      expect(viaOf(raichu.id, ctx)).toEqual(new Set([null, 99001, 172]));
+    });
+
+    it('inherits nothing when evolvesFromPokemonId is null', () => {
+      const raichu = { ...fixturePokemon('raichu'), evolvesFromPokemonId: null };
+      expect(viaOf(raichu.id, contextWith(raichu))).toEqual(new Set([null]));
+    });
+
+    it('matches the regional token, not the whole suffix, without evolvesFromPokemonId', () => {
+      // Like Galarian Darmanitan (`darmanitan-galar-standard`) ← `darumaka-galar`.
+      const raichuAlola = { ...fixturePokemon('raichu-alola'), slug: 'raichu-alola-standard' };
+      expect(raichuAlola).not.toHaveProperty('evolvesFromPokemonId');
+      expect(viaOf(raichuAlola.id, contextWith(pikachuAlola, raichuAlola))).toEqual(
+        new Set([null, 99001, 172]),
+      );
+    });
+  });
+
   it('skips moves missing from the dataset and unknown pokemon', () => {
     const shard: GameShard = {
       ...fixtureShards['scarlet-violet'],

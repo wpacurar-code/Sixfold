@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { OUTPUT_DIR } from '../config.ts';
 import { checkInvariants, type DataBundle } from '../invariants.ts';
+import { PRE_EVOLUTION_FORMS } from '../overrides/evolutions.ts';
 import { BATTLE_FORM_ITEMS } from '../overrides/forms.ts';
 import { GAME_META } from '../overrides/game-features.ts';
 import { loadCommittedData } from '../validate.ts';
@@ -80,5 +81,19 @@ describe('committed data', () => {
   it('gives the five new Megas without upstream abilities their base abilities', () => {
     const bySlug = new Map(bundle.pokemon.pokemon.map((p) => [p.slug, p]));
     expect(bySlug.get('zeraora-mega')?.abilities).toEqual(bySlug.get('zeraora')?.abilities);
+  });
+
+  it('applies every curated pre-evolution form', () => {
+    const bySlug = new Map(bundle.pokemon.pokemon.map((p) => [p.slug, p]));
+    for (const [slug, pre] of Object.entries(PRE_EVOLUTION_FORMS)) {
+      const entry = bySlug.get(slug);
+      expect(entry, slug).toBeDefined();
+      expect(entry?.evolvesFromPokemonId, slug).toBe(pre === null ? null : bySlug.get(pre)?.id);
+    }
+    // Derived by regional token: `darmanitan-galar-standard` is not `darumaka` + suffix.
+    expect(bySlug.get('darmanitan-galar-standard')?.evolvesFromPokemonId).toBe(
+      bySlug.get('darumaka-galar')?.id,
+    );
+    expect(bySlug.get('raichu-alola')?.evolvesFromPokemonId).toBe(bySlug.get('pikachu')?.id);
   });
 });

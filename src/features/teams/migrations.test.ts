@@ -49,8 +49,8 @@ describe('migrateTeamsState', () => {
   });
 
   it('refuses data from a newer version instead of guessing', () => {
-    expect(migrateTeamsState({}, 2)).toMatchObject({ ok: false });
-    expect(migrateTeamsState({}, -1)).toMatchObject({ ok: false });
+    expect(migrateTeamsState({}, 2)).toMatchObject({ ok: false, newerVersion: true });
+    expect(migrateTeamsState({}, -1)).toMatchObject({ ok: false, newerVersion: false });
   });
 });
 
@@ -116,15 +116,64 @@ describe('rehydration', () => {
     }
   });
 
-  it('sets aside data saved by a newer version', async () => {
-    const state = await hydrateFrom(JSON.stringify({ state: { teams: {} }, version: 9 }));
+  it('never overwrites data saved by a newer version (old tab, newer build)', async () => {
+    // This (older) tab has a team in memory; a newer build saved storage v9 meanwhile.
+    useTeamsStore.setState({ teams: { mine: team('mine') }, order: ['mine'] });
+    const newer = JSON.stringify({ state: { teams: { x: { future: true } } }, version: 9 });
+    const state = await hydrateFrom(newer);
+
+    expect(state.recovery).toEqual({ quarantined: 0, corrupt: false, readOnly: true });
+    expect(state.order).toEqual(['mine']);
+    expect(localStorage.getItem(TEAMS_STORAGE_KEY)).toBe(newer);
+    expect(quarantined()).toEqual([]);
+
+    // Writes are refused for as long as storage holds the newer data.
+    useTeamsStore.getState().renameTeam('mine', 'Renamed');
+    useTeamsStore.getState().createTeam({ name: 'New', game: 'red-blue' });
+    expect(localStorage.getItem(TEAMS_STORAGE_KEY)).toBe(newer);
+
+    // Once storage is readable again (e.g. cleared), saving resumes.
+    localStorage.clear();
+    await useTeamsStore.persist.rehydrate();
+    useTeamsStore.getState().createTeam({ name: 'Saved', game: 'red-blue' });
+    expect(localStorage.getItem(TEAMS_STORAGE_KEY)).toContain('"Saved"');
+  });
+
+  it('still quarantines and replaces data from an unknown older version', async () => {
+    const state = await hydrateFrom(JSON.stringify({ state: { teams: {} }, version: -3 }));
     expect(state.recovery).toEqual({ quarantined: 0, corrupt: true });
-    expect(quarantined()[0]!.reason).toMatch(/newer version/);
+    expect(quarantined()[0]!.reason).toMatch(/unknown storage version/);
+  });
+
+  it('saves the sanitised state, so an invalid team is quarantined only once', async () => {
+    const broken = { ...team('bad'), members: 'nope' };
+    const raw = JSON.stringify({
+      state: { version: 1, teams: { good: team('good'), bad: broken }, order: ['bad', 'good'] },
+      version: 1,
+    });
+    await hydrateFrom(raw);
+    const saved = JSON.parse(localStorage.getItem(TEAMS_STORAGE_KEY)!) as {
+      state: { teams: object; order: string[] };
+    };
+    expect(Object.keys(saved.state.teams)).toEqual(['good']);
+    expect(saved.state.order).toEqual(['good']);
+
+    // Reloading reads the cleaned save: no new quarantine entry, no new notice.
+    await useTeamsStore.persist.rehydrate();
+    expect(useTeamsStore.getState().recovery).toBeNull();
+    expect(quarantined()).toHaveLength(1);
+  });
+
+  it('keeps one quarantine entry per distinct content', async () => {
+    for (let i = 0; i < 3; i++) await hydrateFrom('nope');
+    await hydrateFrom('nope again');
+    expect(quarantined().map((entry) => entry.data)).toEqual(['nope', 'nope again']);
   });
 
   it('caps the quarantine and survives a corrupt quarantine', async () => {
     localStorage.setItem(TEAMS_QUARANTINE_KEY, 'not json');
-    for (let i = 0; i < 25; i++) await hydrateFrom('nope');
+    for (let i = 0; i < 25; i++) await hydrateFrom(`nope ${i}`);
     expect(quarantined()).toHaveLength(20);
+    expect(quarantined().at(-1)?.data).toBe('nope 24');
   });
 });

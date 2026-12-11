@@ -2,7 +2,7 @@ import { ClipboardPasteIcon, FileInputIcon, TriangleAlertIcon } from 'lucide-rea
 import { useDeferredValue, useId, useMemo, useState } from 'react';
 
 import { parseShowdown, type GameContext, type ParsedMember, type Team } from '@/domain';
-import { bindTeamActions } from '@/features/teams';
+import { bindTeamActions, useTeamsStore } from '@/features/teams';
 import { cn } from '@/lib/cn';
 import {
   Button,
@@ -36,6 +36,10 @@ EVs: 252 Atk / 4 SpD / 252 Spe
 Jolly Nature
 - Earthquake
 - Outrage`;
+
+/** Same members in the same order, compared by value (a later edit makes new objects). */
+const sameMembers = (a: readonly unknown[], b: readonly unknown[]) =>
+  JSON.stringify(a) === JSON.stringify(b);
 
 const canReadClipboard = () =>
   'clipboard' in navigator && typeof navigator.clipboard.readText === 'function';
@@ -77,7 +81,15 @@ export function ShowdownImportDialog({ open, onOpenChange, team, ctx }: Showdown
         action: {
           label: 'Undo',
           onClick: () => {
-            actions.replaceMembers(previous);
+            // Only undo while the team is exactly what the import made; never wipe later edits.
+            const current = useTeamsStore.getState().teams[team.id]?.members;
+            if (current && sameMembers(current, final.members)) {
+              actions.replaceMembers(previous);
+            } else {
+              toast.info("The import can't be undone", {
+                description: 'The team has changed since then.',
+              });
+            }
           },
         },
       },

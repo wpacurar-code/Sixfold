@@ -1,9 +1,27 @@
-import { TYPE_SLUGS, type PokemonEntry, type StatTuple, type TeraType } from '@/data/schema';
+import {
+  TYPE_SLUGS,
+  type PokemonEntry,
+  type StatTuple,
+  type TeraType,
+  type TypeSlug,
+} from '@/data/schema';
 import type { Dataset, GameContext } from '@/domain/context';
 import { memoizeWeak } from '@/domain/internal/memo';
-import { defaultEvs, defaultIvs, STAT_LABEL_LIST, type StatSystem } from '@/domain/stats/calc';
+import {
+  defaultEvs,
+  defaultIvs,
+  gen12Dvs,
+  HIDDEN_POWER_SLUG,
+  HIDDEN_POWER_TYPES,
+  hasHiddenPower,
+  hiddenPowerIvs,
+  hiddenPowerType,
+  STAT_LABEL_LIST,
+  type StatSystem,
+} from '@/domain/stats/calc';
 import { NATURES } from '@/domain/stats/natures';
 import { isBattleFormSupported } from '@/domain/team/battle-form';
+import { normalizeMemberForGame } from '@/domain/team/factory';
 import {
   MAX_DV,
   MAX_IV,
@@ -112,24 +130,61 @@ const IGNORED_KEYS: ReadonlySet<string> = new Set([
   'happiness',
   'pokeball',
   'dynamaxlevel',
-  'hiddenpower',
   'gender',
 ]);
 
-/** Splits text into sets: blank lines and `=== team ===` headers separate them. */
-function splitSets(text: string): string[][] {
+/** Keys of `Key: value` lines inside a set (anything else with a colon may be a header). */
+const SET_KEYS: ReadonlySet<string> = new Set([
+  'ability',
+  'level',
+  'shiny',
+  'gigantamax',
+  'teratype',
+  'evs',
+  'ivs',
+  'hiddenpower',
+  ...IGNORED_KEYS,
+]);
+
+type LineKind = 'move' | 'key' | 'nature' | 'other';
+
+function lineKind(line: string): LineKind {
+  if (line.startsWith('-') || line.startsWith('~')) return 'move';
+  if (/^\S+\s+Nature$/i.test(line)) return 'nature';
+  const colon = line.indexOf(':');
+  return colon !== -1 && SET_KEYS.has(toID(line.slice(0, colon))) ? 'key' : 'other';
+}
+
+/**
+ * Splits text into sets. Blank lines and `=== team ===` headers separate them; so does a line
+ * that can only be a new set's header: any other line after move lines, or one that names an
+ * item (` @ `) or a Pokémon. Pastes that lost their blank lines therefore still split.
+ */
+function splitSets(text: string, data: Dataset): string[][] {
   const sets: string[][] = [];
   let current: string[] = [];
+  let previous: LineKind | null = null;
+  const flush = () => {
+    if (current.length > 0) sets.push(current);
+    current = [];
+    previous = null;
+  };
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (line === '' || line.startsWith('===')) {
-      if (current.length > 0) sets.push(current);
-      current = [];
-    } else {
-      current.push(line);
+      flush();
+      continue;
     }
+    const kind = lineKind(line);
+    const startsSet =
+      current.length > 0 &&
+      kind === 'other' &&
+      (previous === 'move' || line.includes(' @ ') || parseHeader(line, data).entry !== undefined);
+    if (startsSet) flush();
+    current.push(line);
+    previous = kind;
   }
-  if (current.length > 0) sets.push(current);
+  flush();
   return sets;
 }
 
@@ -185,6 +240,41 @@ interface SetParse {
   readonly warnings: string[];
 }
 
+const HIDDEN_POWER_ID = toID(HIDDEN_POWER_SLUG);
+const HIDDEN_POWER_BY_ID: ReadonlyMap<string, TypeSlug> = new Map(
+  HIDDEN_POWER_TYPES.map((type) => [toID(type), type]),
+);
+
+/**
+ * `Hidden Power [Ice]` (or `Hidden Power: Ice`): without explicit IVs, use Showdown's canonical
+ * spread for the type; with IVs, keep them and warn when they give another type. Games without
+ * Hidden Power (Gen 8+, Let's Go, Legends) keep the plain move and untouched IVs.
+ */
+function applyHiddenPowerType(
+  member: ParsedMember,
+  text: string,
+  ivsGiven: boolean,
+  ctx: GameContext,
+  warn: (message: string) => void,
+): void {
+  if (!hasHiddenPower(ctx.game)) return;
+  const type = HIDDEN_POWER_BY_ID.get(toID(text));
+  if (!type) {
+    warn(`unknown Hidden Power type "${text}".`);
+    return;
+  }
+  const system = ctx.game.features.statSystem;
+  if (!ivsGiven) {
+    member.ivs = hiddenPowerIvs(type, system) ?? member.ivs;
+    return;
+  }
+  const actual = hiddenPowerType(normalizeMemberForGame(member, ctx).ivs, system);
+  if (actual !== type) {
+    const name = (slug: TypeSlug) => typeName(ctx.data.typeChart, slug);
+    warn(`its IVs give Hidden Power ${name(actual)}, not ${name(type)}.`);
+  }
+}
+
 function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
   const { data, game } = ctx;
   const system = game.features.statSystem;
@@ -228,20 +318,32 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
     battleFormId: header.entry === base ? null : header.entry.id,
   };
   const moves: number[] = [];
+  let hiddenPowerText: string | null = null;
+  let hasHiddenPowerMove = false;
+  let ivsGiven = false;
 
   for (const line of rest) {
     if (line.startsWith('-') || line.startsWith('~')) {
+      const bracket = /\[(.*?)\]/.exec(line)?.[1]?.trim();
       const name = line
         .slice(1)
         .replace(/\[.*?\]/g, '')
         .trim();
       const id = toID(name);
+      const isHiddenPower = id.startsWith(HIDDEN_POWER_ID);
       const moveId =
-        indexes.moves.get(id) ??
-        (id.startsWith('hiddenpower') ? indexes.moves.get('hiddenpower') : undefined);
+        indexes.moves.get(id) ?? (isHiddenPower ? indexes.moves.get(HIDDEN_POWER_ID) : undefined);
       if (moveId === undefined) warn(`unknown move "${name}".`);
       else if (moves.length >= 4) warn(`more than four moves; "${name}" ignored.`);
-      else moves.push(moveId);
+      else {
+        moves.push(moveId);
+        if (isHiddenPower) {
+          hasHiddenPowerMove = true;
+          // `Hidden Power [Ice]`, or the older `Hidden Power Ice`.
+          const typeText = bracket ?? id.slice(HIDDEN_POWER_ID.length);
+          if (typeText !== '') hiddenPowerText = typeText;
+        }
+      }
       continue;
     }
     const natureMatch = /^(\S+)\s+Nature$/i.exec(line);
@@ -291,7 +393,11 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
           (part) => warn(`invalid EVs "${part}".`),
         );
         break;
+      case 'hiddenpower':
+        hiddenPowerText = value;
+        break;
       case 'ivs':
+        ivsGiven = true;
         member.ivs = parseSpread(
           value,
           defaultIvs(system),
@@ -305,13 +411,17 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
   }
 
   member.moves = [moves[0] ?? null, moves[1] ?? null, moves[2] ?? null, moves[3] ?? null];
+  if (hasHiddenPowerMove && hiddenPowerText !== null) {
+    applyHiddenPowerType(member, hiddenPowerText, ivsGiven, ctx, warn);
+  }
   if (member.battleFormId === null && itemId !== null) {
     // Holding a Mega Stone / Primal Orb means the Pokémon transforms in battle. Match on the base
     // entry's own battle forms: one stone can serve several forms (e.g. Meowsticite).
     const form = base.battleForms.find((f) => f.itemId === itemId);
     if (form && isBattleFormSupported(form, game)) member.battleFormId = form.pokemonId;
   }
-  return { member, warnings };
+  // Gen 1/2: clamp to DVs, share the Special DV and derive the HP DV (read-only in the editor).
+  return { member: normalizeMemberForGame(member, ctx), warnings };
 }
 
 /**
@@ -322,7 +432,7 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
 export function parseShowdown(text: string, ctx: GameContext): ParseResult {
   const members: ParsedMember[] = [];
   const warnings: string[] = [];
-  for (const lines of splitSets(text)) {
+  for (const lines of splitSets(text, ctx.data)) {
     const result = parseSet(lines, ctx);
     warnings.push(...result.warnings);
     if (!result.member) continue;
@@ -354,15 +464,27 @@ function evLine(evs: StatTuple, system: StatSystem): string | null {
 function ivLine(ivs: StatTuple, system: StatSystem): string | null {
   const gen12 = system === 'gen12';
   const fullValue = gen12 ? MAX_DV : MAX_IV;
-  // Showdown writes Gen 1/2 DVs on the IV scale (DV × 2).
-  const shown = ivs.map((iv) => (iv === fullValue ? null : gen12 ? iv * 2 : iv));
+  // Showdown writes Gen 1/2 DVs on the IV scale (DV × 2); the HP and Sp. Def DVs are derived.
+  const shown = (gen12 ? gen12Dvs(ivs) : ivs).map((iv) =>
+    iv === fullValue ? null : gen12 ? iv * 2 : iv,
+  );
   if (shown.every((v) => v === null)) return null;
   return `IVs: ${shown
     .flatMap((v, i) => (v === null ? [] : [`${v} ${STAT_LABEL_LIST[i] ?? ''}`]))
     .join(' / ')}`;
 }
 
-function serializeMember(member: TeamMember, data: Dataset, system: StatSystem): string | null {
+interface SerializeOptions {
+  readonly system: StatSystem;
+  /** Write `Hidden Power [Type]` (false in games without Hidden Power). */
+  readonly hiddenPowerTypes: boolean;
+}
+
+function serializeMember(
+  member: TeamMember,
+  data: Dataset,
+  { system, hiddenPowerTypes }: SerializeOptions,
+): string | null {
   const entry = data.pokemon.get(member.pokemonId);
   if (!entry) return null;
   const species = entry.showdownName;
@@ -379,8 +501,11 @@ function serializeMember(member: TeamMember, data: Dataset, system: StatSystem):
   );
   const nature = NATURES.find((n) => n.slug === member.nature);
   const moveNames = member.moves.flatMap((id) => {
-    const moveName = id === null ? undefined : data.moves.get(id)?.name;
-    return moveName === undefined ? [] : [`- ${moveName}`];
+    const move = id === null ? undefined : data.moves.get(id);
+    if (!move) return [];
+    if (move.slug !== HIDDEN_POWER_SLUG || !hiddenPowerTypes) return [`- ${move.name}`];
+    const type = typeName(data.typeChart, hiddenPowerType(member.ivs, system));
+    return [`- ${move.name} [${type}]`];
   });
   const lines = [
     `${name}${gender}${itemName === undefined ? '' : ` @ ${itemName}`}`,
@@ -400,15 +525,19 @@ function serializeMember(member: TeamMember, data: Dataset, system: StatSystem):
 /**
  * Serialises members in canonical Showdown export format, omitting defaults (Level 100, IVs 31
  * / DVs 15, EVs 0 / 252 in Gen 1/2, non-shiny, no nature/tera/gender). Mega forms are implied by
- * the held stone; Gigantamax is written as `Gigantamax: Yes`. Pass the game context to use its
- * stat system (default: modern). Unknown pokemon are skipped.
+ * the held stone; Gigantamax is written as `Gigantamax: Yes`; Hidden Power carries its type
+ * (`Hidden Power [Ice]`) from the IVs. Pass the game context to use its stat system (default:
+ * modern) and to drop the Hidden Power type in games without it. Unknown pokemon are skipped.
  */
 export function serializeShowdown(
   members: readonly TeamMember[],
   data: Dataset,
   ctx?: GameContext,
 ): string {
-  const system = ctx?.game.features.statSystem ?? 'modern';
-  const sets = members.flatMap((m) => serializeMember(m, data, system) ?? []);
+  const options: SerializeOptions = {
+    system: ctx?.game.features.statSystem ?? 'modern',
+    hiddenPowerTypes: ctx === undefined || hasHiddenPower(ctx.game),
+  };
+  const sets = members.flatMap((m) => serializeMember(m, data, options) ?? []);
   return sets.length === 0 ? '' : `${sets.join('\n\n')}\n`;
 }

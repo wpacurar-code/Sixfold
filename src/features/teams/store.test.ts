@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TeamSchema, type TeamMember } from '@/domain';
+import { fixtureContext } from '@/test/fixtures/data';
 import { FIXTURE_NOW, memberOf } from '@/test/fixtures/teams';
+import { toast } from '@/ui';
 
-import { MAX_TEAM_NAME_LENGTH, TEAMS_STORAGE_KEY, useTeamsStore, whenTeamsHydrated } from './store';
+import {
+  MAX_TEAM_NAME_LENGTH,
+  SAVE_FAILED_MESSAGE,
+  TEAMS_STORAGE_KEY,
+  useTeamsStore,
+  whenTeamsHydrated,
+} from './store';
 
 const store = () => useTeamsStore.getState();
 const history = () => useTeamsStore.temporal.getState();
@@ -21,6 +29,7 @@ function persisted(): Envelope {
 const member = (slug: string, uid: string): TeamMember => memberOf(slug, 'scarlet-violet', { uid });
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   localStorage.clear();
   useTeamsStore.setState({ teams: {}, order: [], recovery: null });
   history().clear();
@@ -183,5 +192,47 @@ describe('teams store', () => {
 
   it('is hydrated on load, so loaders can await it without hanging', async () => {
     await expect(whenTeamsHydrated()).resolves.toBeUndefined();
+  });
+
+  it('normalises members to DVs when switched to a Gen 1/2 game', () => {
+    const rb = fixtureContext('red-blue').game;
+    const id = store().createTeam({ name: 'Switch', game: 'scarlet-violet' });
+    store().addMember(id, member('garchomp', 'a')); // IVs 31
+    store().setGame(id, rb);
+    const team = store().teams[id]!;
+    expect(team.game).toBe('red-blue');
+    expect(team.members[0]!.ivs).toEqual([15, 15, 15, 15, 15, 15]);
+    expect(team.members[0]!.uid).toBe('a');
+
+    // Switching back to a modern game keeps the values; a slug alone changes only the game.
+    store().setGame(id, fixtureContext('scarlet-violet').game);
+    expect(store().teams[id]!.members[0]!.ivs).toEqual([15, 15, 15, 15, 15, 15]);
+    const other = store().createTeam({ name: 'Slug', game: 'scarlet-violet' });
+    store().addMember(other, member('garchomp', 'b'));
+    store().setGame(other, 'red-blue');
+    expect(store().teams[other]!.members[0]!.ivs).toEqual([31, 31, 31, 31, 31, 31]);
+  });
+
+  it('normalises an imported team for its game when given one', () => {
+    const rb = fixtureContext('red-blue').game;
+    const shared = { name: 'Shared', game: 'red-blue', members: [member('garchomp', 's')] };
+    const id = store().importTeam(shared, rb);
+    expect(store().teams[id]!.members[0]!.ivs).toEqual([15, 15, 15, 15, 15, 15]);
+    const plain = store().importTeam(shared);
+    expect(store().teams[plain]!.members[0]!.ivs[0]).toBe(31);
+  });
+
+  it('keeps working in memory and shows one toast when saving fails', () => {
+    const error = vi.spyOn(toast, 'error').mockImplementation(() => '');
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+    const id = store().createTeam({ name: 'Unsaved', game: 'red-blue' });
+    store().renameTeam(id, 'Still unsaved');
+    expect(store().teams[id]!.name).toBe('Still unsaved');
+    expect(localStorage.getItem(TEAMS_STORAGE_KEY)).not.toContain('Unsaved');
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(SAVE_FAILED_MESSAGE);
   });
 });

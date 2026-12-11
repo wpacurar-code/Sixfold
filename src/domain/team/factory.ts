@@ -1,7 +1,8 @@
 import type { GameContext } from '@/domain/context';
 import { resolvePokemon } from '@/domain/game/resolve';
 import { learnsetFor } from '@/domain/pool/learnable';
-import { defaultEvs, defaultIvs } from '@/domain/stats/calc';
+import type { Game } from '@/data/schema';
+import { defaultEvs, defaultIvs, gen12Dvs } from '@/domain/stats/calc';
 import type { Team, TeamMember } from '@/domain/team/model';
 import { invariant } from '@/lib/invariant';
 
@@ -70,4 +71,20 @@ export function createMember(pokemonId: number, uid: string, ctx: GameContext): 
     teraType: ctx.game.features.tera ? resolved.types[0] : null,
     battleFormId: null,
   };
+}
+
+/**
+ * Brings a member's stored values in line with the game's stat system. Gen 1/2 (`gen12`) keeps
+ * DVs: every value is clamped to 0–15, the Sp. Def DV is the shared Special DV (Sp. Atk), and the
+ * HP DV is derived from the other DVs. Those derived fields are read-only in the editor, so this
+ * runs wherever members enter a Gen 1/2 game (Showdown import, switching a team's game, saving a
+ * shared team). Other systems are left untouched. Returns the same object when nothing changes.
+ */
+export function normalizeMemberForGame<M extends Pick<TeamMember, 'ivs'>>(
+  member: M,
+  ctx: { readonly game: Pick<Game, 'features'> },
+): M {
+  if (ctx.game.features.statSystem !== 'gen12') return member;
+  const ivs = gen12Dvs(member.ivs);
+  return ivs.every((value, i) => value === member.ivs[i]) ? member : { ...member, ivs };
 }

@@ -12,6 +12,7 @@ import type {
   StatTuple,
 } from '../../../src/data/schema.ts';
 import { ENGLISH } from '../config.ts';
+import { PRE_EVOLUTION_FORMS } from '../overrides/evolutions.ts';
 import { BATTLE_FORM_BASE, BATTLE_FORM_ITEMS, isUnobtainable } from '../overrides/forms.ts';
 import type { Row, Tables } from '../tables.ts';
 import { groupBy, indexBy, must, uniqueSorted } from '../util.ts';
@@ -19,6 +20,7 @@ import type { EtlWarning } from '../warnings.ts';
 import {
   classifyForm,
   findBattleFormBase,
+  findPreEvolutionForm,
   pickFormRow,
   resolveMegaStone,
   type FormRef,
@@ -234,6 +236,55 @@ function battleData(
   };
 }
 
+/**
+ * Resolves `evolvesFromPokemonId`: the curated override (`overrides/evolutions.ts`), else the
+ * pre-evolution species' form with the same regional token, else its default form. Overrides
+ * apply only to Pokémon present in the input; the committed-data tests check every key.
+ */
+function resolvePreEvolutions(bases: readonly Base[]): Map<number, number | null> {
+  const idBySlug = new Map(bases.map((b) => [b.pokemon.identifier, b.pokemon.id]));
+  const eligibleBySpecies = groupBy(
+    bases.filter((b) => !isBattleKind(b.kind)),
+    (b) => b.species.id,
+  );
+  const result = new Map<number, number | null>();
+  for (const b of bases) {
+    const slug = b.pokemon.identifier;
+    const override = PRE_EVOLUTION_FORMS[slug];
+    const preSpeciesId = b.species.evolves_from_species_id;
+    if (override !== undefined) {
+      result.set(
+        b.pokemon.id,
+        override === null ? null : must(idBySlug, override, 'pre-evolution'),
+      );
+      continue;
+    }
+    if (preSpeciesId === null) {
+      result.set(b.pokemon.id, null);
+      continue;
+    }
+    const candidates = eligibleBySpecies.get(preSpeciesId) ?? [];
+    const preSpeciesSlug = candidates[0]?.species.identifier;
+    const found =
+      preSpeciesSlug === undefined
+        ? null
+        : findPreEvolutionForm(
+            slug,
+            b.species.identifier,
+            preSpeciesSlug,
+            candidates.map((c) => ({
+              id: c.pokemon.id,
+              slug: c.pokemon.identifier,
+              isDefault: c.pokemon.is_default,
+            })),
+          );
+    // `null` only when the pre-evolution species has no emitted forms (partial fixtures);
+    // the invariants reject it for the real data.
+    result.set(b.pokemon.id, found?.id ?? null);
+  }
+  return result;
+}
+
 /** Groups battle-only forms under their base Pokémon, sorted by id. */
 function groupBattleForms(
   bases: readonly Base[],
@@ -270,6 +321,7 @@ export function buildPokemon(t: Tables, ctx: PokemonContext): PokemonBuild {
   const warnings: EtlWarning[] = [];
   const bases = collectBases(t);
   const baseFormOf = resolveBattleBases(bases);
+  const preEvolutionOf = resolvePreEvolutions(bases);
   const battleItemOf = resolveBattleItems(t, bases, warnings);
   const battleForms = groupBattleForms(bases, baseFormOf, battleItemOf, ctx.gameOrderOf);
   const rows = groupPokemonRows(t);
@@ -325,6 +377,7 @@ export function buildPokemon(t: Tables, ctx: PokemonContext): PokemonBuild {
       isBaby: species.is_baby,
       genderRate: species.gender_rate,
       evolvesFrom: species.evolves_from_species_id,
+      evolvesFromPokemonId: preEvolutionOf.get(pokemon.id) ?? null,
       evolvesTo: uniqueSorted((evolvesTo.get(species.id) ?? []).map((s) => s.id)),
       evolutionChainId: species.evolution_chain_id,
       heightDm: pokemon.height,

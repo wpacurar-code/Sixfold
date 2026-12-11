@@ -4,6 +4,7 @@ import type { Row } from '../tables.ts';
 import {
   classifyForm,
   findBattleFormBase,
+  findPreEvolutionForm,
   formTokens,
   pickFormRow,
   resolveMegaStone,
@@ -203,5 +204,37 @@ describe('showdownName', () => {
   it('applies explicit overrides', () => {
     expect(name('necrozma-dusk', 'necrozma', 'Necrozma')).toBe('Necrozma-Dusk-Mane');
     expect(name('nidoran-f', 'nidoran-f', 'Nidoran♀')).toBe('Nidoran-F');
+  });
+});
+
+describe('findPreEvolutionForm', () => {
+  const ref = (id: number, slug: string, isDefault = false) => ({ id, slug, isDefault });
+  const darumaka = [ref(554, 'darumaka', true), ref(10176, 'darumaka-galar')];
+  const wooper = [ref(194, 'wooper', true), ref(10253, 'wooper-paldea')];
+
+  it('matches the regional token, not the full suffix', () => {
+    expect(
+      findPreEvolutionForm('darmanitan-galar-standard', 'darmanitan', 'darumaka', darumaka)?.slug,
+    ).toBe('darumaka-galar');
+    expect(
+      findPreEvolutionForm('darmanitan-galar-zen', 'darmanitan', 'darumaka', darumaka)?.slug,
+    ).toBe('darumaka-galar');
+  });
+
+  it('falls back to the default form for default and non-matching regional forms', () => {
+    expect(findPreEvolutionForm('darmanitan', 'darmanitan', 'darumaka', darumaka)?.slug).toBe(
+      'darumaka',
+    );
+    // Alolan Raichu evolves from ordinary Pikachu; the Alola Cap is not an Alolan form.
+    const pikachu = [ref(25, 'pikachu', true), ref(10100, 'pikachu-alola-cap')];
+    expect(findPreEvolutionForm('raichu-alola', 'raichu', 'pikachu', pikachu)?.slug).toBe(
+      'pikachu',
+    );
+    // A default-form evolution cannot be told apart by its identifier (curated instead).
+    expect(findPreEvolutionForm('clodsire', 'clodsire', 'wooper', wooper)?.slug).toBe('wooper');
+  });
+
+  it('returns null when the pre-evolution species has no forms', () => {
+    expect(findPreEvolutionForm('raichu', 'raichu', 'pikachu', [])).toBeNull();
   });
 });

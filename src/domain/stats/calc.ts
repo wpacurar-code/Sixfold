@@ -1,4 +1,11 @@
-import { STAT_KEYS, type GameFeatures, type StatKey, type StatTuple } from '@/data/schema';
+import {
+  STAT_KEYS,
+  type Game,
+  type GameFeatures,
+  type StatKey,
+  type StatTuple,
+  type TypeSlug,
+} from '@/data/schema';
 import { natureModifier } from '@/domain/stats/natures';
 import { MAX_DV, MAX_EV_PER_STAT, MAX_IV, type TeamMember } from '@/domain/team/model';
 
@@ -110,3 +117,95 @@ export function calcStats(base: StatTuple, input: StatInput, system: StatSystem)
       return modernStats(base, { ...SIMPLIFIED_SPREAD, level: input.level });
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Hidden Power
+// ---------------------------------------------------------------------------------------------
+
+/** Slug of the move whose type depends on the user's IVs (Gen 2–7). */
+export const HIDDEN_POWER_SLUG = 'hidden-power';
+
+/** Hidden Power types in formula order; Normal and Fairy are impossible. */
+export const HIDDEN_POWER_TYPES: readonly TypeSlug[] = [
+  'fighting',
+  'flying',
+  'poison',
+  'ground',
+  'rock',
+  'bug',
+  'ghost',
+  'steel',
+  'fire',
+  'water',
+  'grass',
+  'electric',
+  'psychic',
+  'ice',
+  'dragon',
+  'dark',
+];
+
+/**
+ * Hidden Power exists from Gen 2 to Gen 7 in games with IVs (not Let's Go, Legends, Gen 8+).
+ */
+export function hasHiddenPower(game: Pick<Game, 'generation' | 'features'>): boolean {
+  return game.generation >= 2 && game.generation <= 7 && game.features.statSystem !== 'simplified';
+}
+
+/**
+ * Type of Hidden Power for these IVs, by the standard formulas.
+ * - `gen12` (Gen 2): from the low two bits of the Attack and Defense DVs,
+ *   `4 × (Atk mod 4) + (Def mod 4)`.
+ * - otherwise (Gen 3+): from the lowest bit of each IV in HP, Atk, Def, Spe, SpA, SpD order,
+ *   `floor(15 × bits / 63)`.
+ */
+export function hiddenPowerType(ivs: StatTuple, system: StatSystem): TypeSlug {
+  let index: number;
+  if (system === 'gen12') {
+    const dvs = gen12Dvs(ivs);
+    index = ((dvs[1] & 3) << 2) | (dvs[2] & 3);
+  } else {
+    const bit = (i: number) => clamp(ivs[i] ?? MAX_IV, 0, MAX_IV) & 1;
+    const bits =
+      bit(0) | (bit(1) << 1) | (bit(2) << 2) | (bit(5) << 3) | (bit(3) << 4) | (bit(4) << 5);
+    index = Math.floor((bits * 15) / 63);
+  }
+  return HIDDEN_POWER_TYPES[index] ?? 'dark';
+}
+
+/**
+ * Pokémon Showdown's canonical IVs for a Hidden Power type: perfect IVs with the fewest
+ * reductions (to 30, or DVs to 12–14 in Gen 2). `null` for Normal and Fairy.
+ */
+export function hiddenPowerIvs(type: TypeSlug, system: StatSystem): StatTuple | null {
+  const index = HIDDEN_POWER_TYPES.indexOf(type);
+  if (index === -1) return null;
+  if (system === 'gen12') {
+    // The two low bits of Atk/Def must equal the type's index bits; 12–15 keep the DVs maximal.
+    const atk = 12 + (index >> 2);
+    const def = 12 + (index & 3);
+    return gen12Dvs([MAX_DV, atk, def, MAX_DV, MAX_DV, MAX_DV]);
+  }
+  const reductions = HIDDEN_POWER_REDUCTIONS[index] ?? [];
+  return mapStats((i) => (reductions.includes(i) ? MAX_IV - 1 : MAX_IV));
+}
+
+/** Stat indexes Showdown lowers to 30 for each Hidden Power type (in `HIDDEN_POWER_TYPES` order). */
+const HIDDEN_POWER_REDUCTIONS: readonly (readonly number[])[] = [
+  [2, 3, 4, 5], // fighting: Def, SpA, SpD, Spe
+  [0, 1, 2, 3, 4], // flying: HP, Atk, Def, SpA, SpD
+  [2, 3, 4], // poison: Def, SpA, SpD
+  [3, 4], // ground: SpA, SpD
+  [2, 4, 5], // rock: Def, SpD, Spe
+  [1, 2, 4], // bug: Atk, Def, SpD
+  [2, 4], // ghost: Def, SpD
+  [4], // steel: SpD
+  [1, 3, 5], // fire: Atk, SpA, Spe
+  [1, 2, 3], // water: Atk, Def, SpA
+  [1, 3], // grass: Atk, SpA
+  [3], // electric: SpA
+  [1, 5], // psychic: Atk, Spe
+  [1, 2], // ice: Atk, Def
+  [1], // dragon: Atk
+  [], // dark
+];

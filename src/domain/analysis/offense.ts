@@ -1,6 +1,7 @@
-import type { TypeSlug } from '@/data/schema';
+import type { Move, TypeSlug } from '@/data/schema';
 import type { GameContext } from '@/domain/context';
-import { resolveMove, type ResolvedMove } from '@/domain/game/resolve';
+import { preSplitCategory, resolveMove, type ResolvedMove } from '@/domain/game/resolve';
+import { HIDDEN_POWER_SLUG, hasHiddenPower, hiddenPowerType } from '@/domain/stats/calc';
 import type { TeamMember } from '@/domain/team/model';
 import { matchup, typesInGen } from '@/domain/types/effectiveness';
 
@@ -22,6 +23,26 @@ interface Attack {
   readonly move: ResolvedMove;
 }
 
+/**
+ * A move as one member uses it in the game: `resolveMove`, plus Hidden Power's type from the
+ * member's IVs (Gen 2–7; before the physical/special split its category follows that type).
+ * Use it wherever a member's move type is shown or analysed.
+ */
+export function resolveMemberMove(
+  move: Move,
+  member: Pick<TeamMember, 'ivs'>,
+  ctx: GameContext,
+): ResolvedMove {
+  const resolved = resolveMove(move, ctx.game);
+  if (move.slug !== HIDDEN_POWER_SLUG || !hasHiddenPower(ctx.game)) return resolved;
+  const type = hiddenPowerType(member.ivs, ctx.game.features.statSystem);
+  const category =
+    resolved.category === 'status' || ctx.game.features.physSpecSplit
+      ? resolved.category
+      : preSplitCategory(type);
+  return { ...resolved, type, category };
+}
+
 /** Damaging moves (variable-power ones included) of every member, resolved for the game. */
 export function damagingMoves(members: readonly TeamMember[], ctx: GameContext): Attack[] {
   const attacks: Attack[] = [];
@@ -31,7 +52,7 @@ export function damagingMoves(members: readonly TeamMember[], ctx: GameContext):
       const move = moveId === null || seen.has(moveId) ? undefined : ctx.data.moves.get(moveId);
       if (!move) continue;
       seen.add(move.id);
-      const resolved = resolveMove(move, ctx.game);
+      const resolved = resolveMemberMove(move, member, ctx);
       if (resolved.category !== 'status') attacks.push({ memberUid: member.uid, move: resolved });
     }
   }

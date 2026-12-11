@@ -219,6 +219,14 @@ export const PokemonEntrySchema = z.object({
   genderRate: z.int().min(-1).max(8),
   /** Species ids this species evolves from / into. */
   evolvesFrom: posInt.nullable(),
+  /**
+   * The exact pre-evolution form (pokemon id) this Pokémon evolves from, and inherits moves
+   * from: Paldean Wooper for Clodsire, Galarian Darumaka for Galarian Darmanitan, Pikachu for
+   * Alolan Raichu. `null` when it does not evolve from anything (or, like Bloodmoon Ursaluna,
+   * cannot be obtained by evolution). Optional for backward compatibility: when absent,
+   * consumers fall back to `evolvesFrom` (same regional form, else the species' default form).
+   */
+  evolvesFromPokemonId: posInt.nullable().optional(),
   evolvesTo: z.array(posInt),
   evolutionChainId: posInt.nullable(),
   heightDm: nonNegInt,

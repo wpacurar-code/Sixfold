@@ -1,6 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
+import type { GameContext } from '@/domain/context';
+
 import { memberArb } from '@/test/fixtures/arbitraries';
 import {
   fixtureContext,
@@ -154,7 +156,8 @@ describe('parseShowdown', () => {
       level: 100,
       abilityId: null,
       evs: [252, 252, 252, 252, 252, 252],
-      ivs: [15, 14, 15, 15, 15, 15],
+      // Atk DV 14 (even) clears the HP DV's top bit: 0b0111 = 7.
+      ivs: [7, 14, 15, 15, 15, 15],
     });
     expect(members[1]?.evs).toEqual([252, 252, 252, 252, 252, 252]);
   });
@@ -283,11 +286,11 @@ describe('serializeShowdown', () => {
   it('writes Gen 1/2 spreads on the Showdown scale', () => {
     const snorlax = memberOf('snorlax', 'red-blue', {
       evs: [0, 0, 0, 0, 0, 0],
-      ivs: [15, 14, 15, 15, 15, 15],
+      ivs: [7, 14, 15, 15, 15, 15],
       moveSlugs: ['rest'],
     });
     expect(serializeShowdown([snorlax], fixtureDataset, rb)).toBe(
-      'Snorlax\nEVs: 0 HP\nIVs: 28 Atk\n- Rest\n',
+      'Snorlax\nEVs: 0 HP\nIVs: 14 HP / 28 Atk\n- Rest\n',
     );
     expect(
       parseShowdown(serializeShowdown([snorlax], fixtureDataset, rb), rb).members[0],
@@ -296,7 +299,7 @@ describe('serializeShowdown', () => {
       ivs: snorlax.ivs,
     });
     expect(roundTrip(gen1, 'red-blue')).toBe(
-      'Snorlax\nIVs: 28 Atk\n- Body Slam\n- Earthquake\n- Rest\n- Ice Beam\n\nGengar\n- Night Shade\n- Hypnosis\n',
+      'Snorlax\nIVs: 14 HP / 28 Atk\n- Body Slam\n- Earthquake\n- Rest\n- Ice Beam\n\nGengar\n- Night Shade\n- Hypnosis\n',
     );
   });
 
@@ -340,5 +343,151 @@ describe('serializeShowdown', () => {
     const members = svTeam().members;
     const parsed = parseShowdown(serializeShowdown(members, fixtureDataset, sv), sv).members;
     expect(parsed).toEqual(members.map(({ uid: _uid, ...rest }) => rest));
+  });
+});
+
+describe('sets without blank lines between them', () => {
+  const names = (text: string, ctx = sv) =>
+    parseShowdown(text, ctx).members.map((m) => ctx.data.pokemon.get(m.pokemonId)?.name);
+
+  it('starts a new set at a header with an item after move lines', () => {
+    const { members, warnings } = parseShowdown(
+      [
+        'Garchomp @ Choice Scarf',
+        'Ability: Rough Skin',
+        '- Dragon Claw',
+        'Gengar @ Life Orb',
+        'Ability: Cursed Body',
+        'Timid Nature',
+        '- Shadow Ball',
+      ].join('\n'),
+      sv,
+    );
+    expect(warnings).toEqual([]);
+    expect(members.map((m) => [m.pokemonId, m.itemId, m.moves[0], m.nature])).toEqual([
+      [445, fixtureItem('choice-scarf').id, move('dragon-claw'), null],
+      [94, fixtureItem('life-orb').id, move('shadow-ball'), 'timid'],
+    ]);
+  });
+
+  it('starts a new set at a line naming a Pokémon, even before any move', () => {
+    expect(names('Garchomp\nAbility: Rough Skin\nGengar\n- Shadow Ball')).toEqual([
+      'Garchomp',
+      'Gengar',
+    ]);
+    expect(names('Garchomp\nChompy (Gengar) (M)\n- Shadow Ball')).toEqual(['Garchomp', 'Gengar']);
+  });
+
+  it('treats any other line after moves as the next header', () => {
+    const { members, warnings } = parseShowdown('Garchomp\n- Earthquake\nMissingno\n- Surf', sv);
+    expect(members).toHaveLength(1);
+    expect(members[0]?.moves).toEqual([move('earthquake'), null, null, null]);
+    expect(warnings).toEqual(['Unknown Pokémon "Missingno" — set skipped.']);
+  });
+
+  it('keeps key, nature and unknown lines inside the set', () => {
+    const { members, warnings } = parseShowdown(
+      'Garchomp\nAbility: Rough Skin\nJolly Nature\nWhatever\n- Earthquake',
+      sv,
+    );
+    expect(members).toHaveLength(1);
+    expect(warnings).toEqual(['Garchomp: ignored line "Whatever".']);
+  });
+});
+
+describe('Hidden Power', () => {
+  /** The fixture data in a Gen 7 game (Hidden Power exists, modern IVs). */
+  const gen7: GameContext = { ...sv, game: { ...sv.game, generation: 7 } };
+  /** The fixture data in a Gen 2 game (DVs, no physical/special split). */
+  const gen2: GameContext = { ...rb, game: { ...rb.game, generation: 2 } };
+  const parseOne = (text: string, ctx: GameContext) => {
+    const { members, warnings } = parseShowdown(text, ctx);
+    return { member: members[0], warnings };
+  };
+
+  it('sets the canonical IVs for [Type] when no IVs are given', () => {
+    expect(parseOne('Gengar\n- Hidden Power [Ice]', gen7)).toEqual({
+      member: expect.objectContaining({
+        ivs: [31, 30, 30, 31, 31, 31],
+        moves: [move('hidden-power'), null, null, null],
+      }) as unknown,
+      warnings: [],
+    });
+    expect(parseOne('Gengar\n- Hidden Power Fire', gen7).member?.ivs).toEqual([
+      31, 30, 31, 30, 31, 30,
+    ]);
+    expect(parseOne('Gengar\nHidden Power: Grass\n- Hidden Power', gen7).member?.ivs).toEqual([
+      31, 30, 31, 30, 31, 31,
+    ]);
+  });
+
+  it('uses DVs in Gen 2 (HP DV derived)', () => {
+    // Fire = index 8: Atk DV ≡ 2, Def DV ≡ 0 (mod 4) → 14 / 12; HP DV = 0b0011.
+    expect(parseOne('Snorlax\n- Hidden Power [Fire]', gen2).member?.ivs).toEqual([
+      3, 14, 12, 15, 15, 15,
+    ]);
+  });
+
+  it('keeps explicit IVs and warns when they give another type', () => {
+    const { member, warnings } = parseOne(
+      'Gengar\nIVs: 30 Atk / 30 Def\n- Hidden Power [Fire]',
+      gen7,
+    );
+    expect(member?.ivs).toEqual([31, 30, 30, 31, 31, 31]);
+    expect(warnings).toEqual(['Gengar: its IVs give Hidden Power Ice, not Fire.']);
+    expect(parseOne('Gengar\nIVs: 30 Atk / 30 Def\n- Hidden Power [Ice]', gen7).warnings).toEqual(
+      [],
+    );
+  });
+
+  it('reports impossible types and leaves the IVs alone', () => {
+    const { member, warnings } = parseOne('Gengar\n- Hidden Power [Fairy]', gen7);
+    expect(member?.ivs).toEqual([31, 31, 31, 31, 31, 31]);
+    expect(warnings).toEqual(['Gengar: unknown Hidden Power type "Fairy".']);
+  });
+
+  it('writes the type from the IVs on export and round-trips', () => {
+    const text = 'Gengar\nIVs: 30 Atk / 30 Def\n- Hidden Power [Ice]\n';
+    expect(serializeShowdown(withUid(parseShowdown(text, gen7).members), sv.data, gen7)).toBe(text);
+    expect(
+      serializeShowdown(
+        withUid(parseShowdown('Snorlax\n- Hidden Power [Fire]', gen2).members),
+        rb.data,
+        gen2,
+      ),
+    ).toBe('Snorlax\nIVs: 6 HP / 28 Atk / 24 Def\n- Hidden Power [Fire]\n');
+    // Without a context the stat system is modern and the type is still written.
+    expect(
+      serializeShowdown(
+        [memberOf('gengar', 'scarlet-violet', { moveSlugs: ['hidden-power'] })],
+        sv.data,
+      ),
+    ).toContain('- Hidden Power [Dark]');
+  });
+
+  it('is a plain move in games without Hidden Power (Gen 8+)', () => {
+    const { member, warnings } = parseOne('Gengar\n- Hidden Power [Ice]', sv);
+    expect(warnings).toEqual([]);
+    expect(member?.ivs).toEqual([31, 31, 31, 31, 31, 31]);
+    expect(member?.moves[0]).toBe(move('hidden-power'));
+    expect(serializeShowdown(withUid(member ? [member] : []), sv.data, sv)).toBe(
+      'Gengar\n- Hidden Power\n',
+    );
+  });
+});
+
+describe('Gen 1/2 DVs', () => {
+  it('derives the HP DV and the shared Special DV on import', () => {
+    const member = parseShowdown('Snorlax\nIVs: 2 HP / 20 Atk / 4 SpD\n- Rest', rb).members[0];
+    // Atk DV 10 (even), Def/Spe/Special 15 (odd) → HP DV 0b0111; SpD follows Special.
+    expect(member?.ivs).toEqual([7, 10, 15, 15, 15, 15]);
+  });
+
+  it('exports effective DVs for members carrying modern IVs', () => {
+    const snorlax = memberOf('snorlax', 'red-blue', {
+      ivs: [31, 31, 31, 31, 31, 31],
+      moveSlugs: ['rest'],
+    });
+    expect(serializeShowdown([snorlax], fixtureDataset, rb)).toBe('Snorlax\n- Rest\n');
   });
 });

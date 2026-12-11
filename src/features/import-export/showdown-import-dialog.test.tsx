@@ -79,6 +79,22 @@ describe('ShowdownImportDialog', () => {
     expect(useTeamsStore.getState().teams[team.id]!.members).toEqual(team.members);
   });
 
+  it('refuses to undo once the team changed after the import, keeping the edits', async () => {
+    const { team, user } = setup();
+    paste(PASTE);
+    await user.click(await screen.findByRole('button', { name: 'Add 2 Pokémon' }));
+    const imported = useTeamsStore.getState().teams[team.id]!.members;
+    useTeamsStore.getState().updateMember(team.id, imported[1]!.uid, { nickname: 'Edited' });
+    const edited = useTeamsStore.getState().teams[team.id]!.members;
+
+    // Sonner keeps earlier tests' toasts for the same team id: none of them may undo now.
+    for (const undo of await screen.findAllByRole('button', { name: 'Undo' })) {
+      fireEvent.click(undo);
+    }
+    expect(useTeamsStore.getState().teams[team.id]!.members).toEqual(edited);
+    expect((await screen.findAllByText("The import can't be undone")).length).toBeGreaterThan(0);
+  });
+
   it('replaces the team in replace mode', async () => {
     const { team, user } = setup();
     await user.click(screen.getByRole('radio', { name: 'Replace team' }));

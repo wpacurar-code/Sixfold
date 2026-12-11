@@ -197,6 +197,14 @@ describe('pokemon', () => {
     expect(pokemon('raichu')).toMatchObject({ evolvesFrom: 25, evolvesTo: [], color: 'yellow' });
     expect(pokemon('pikachu').evolvesTo).toEqual([26]);
   });
+
+  it('links every evolution to its exact pre-evolution form', () => {
+    expect(pokemon('raichu').evolvesFromPokemonId).toBe(25);
+    expect(pokemon('raichu-alola').evolvesFromPokemonId).toBe(25);
+    expect(pokemon('pikachu').evolvesFromPokemonId).toBeNull();
+    // Rattata is not in the mini fixture: no form to point at.
+    expect(pokemon('raticate').evolvesFromPokemonId).toBeNull();
+  });
 });
 
 describe('moves, items, type chart, text', () => {

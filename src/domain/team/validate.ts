@@ -131,6 +131,9 @@ const checkEvs: Check = (member, _entry, ctx) => {
   return issues;
 };
 
+/** Stat indexes of the DVs a player sets in Gen 1/2: Atk, Def, Special (SpA slot), Speed. */
+const GEN12_EDITABLE_DVS: ReadonlySet<number> = new Set([1, 2, 3, 5]);
+
 const checkIvs: Check = (member, _entry, ctx) => {
   const system = ctx.game.features.statSystem;
   if (system === 'simplified') {
@@ -138,9 +141,12 @@ const checkIvs: Check = (member, _entry, ctx) => {
       ? [warning('ivs', 'ivs-ignored', `IVs have no effect in ${ctx.game.name}.`)]
       : [];
   }
-  const [max, label] = system === 'gen12' ? [MAX_DV, 'DV'] : [MAX_IV, 'IV'];
+  const gen12 = system === 'gen12';
+  const [max, label] = gen12 ? [MAX_DV, 'DV'] : [MAX_IV, 'IV'];
   return member.ivs.flatMap((iv, i) =>
-    iv > max
+    // Gen 1/2 HP and Sp. Def DVs are derived (read-only in the editor), so only the editable
+    // Atk, Def, Special and Speed DVs are checked; the stat formula derives the others.
+    (!gen12 || GEN12_EDITABLE_DVS.has(i)) && iv > max
       ? [
           error(
             'ivs',

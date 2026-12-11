@@ -69,6 +69,21 @@ describe('checkInvariants', () => {
     });
     expect(failures.some((f) => f.startsWith('showdown name'))).toBe(true);
   });
+
+  it('detects pre-evolution forms of the wrong species or missing ones', () => {
+    const failures = corrupt((b) => {
+      const clodsire = b.pokemon.pokemon.find((p) => p.slug === 'clodsire');
+      const raichu = b.pokemon.pokemon.find((p) => p.slug === 'raichu');
+      if (clodsire) clodsire.evolvesFromPokemonId = 1;
+      if (raichu) raichu.evolvesFromPokemonId = null;
+    });
+    expect(failures).toEqual(
+      expect.arrayContaining([
+        'clodsire: pre-evolution 1 is not a form of its species',
+        'raichu: evolves from species 25 but has no form',
+      ]),
+    );
+  });
 });
 
 describe('summarizeWarnings', () => {
