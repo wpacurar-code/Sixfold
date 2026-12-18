@@ -111,6 +111,11 @@ More detail in [docs/architecture.md](docs/architecture.md),
 See [SECURITY.md](SECURITY.md) to report a vulnerability. The Content-Security-Policy, deployment
 headers and the latest audit are in [docs/security/](docs/security/).
 
+## License
+
+The Sixfold source code is released under the [MIT License](LICENSE). Pokémon data, names and
+images are not covered by it: see Credits.
+
 ## Credits
 
 Data from [PokéAPI](https://pokeapi.co/) (BSD-3-Clause). Sprites are loaded from the

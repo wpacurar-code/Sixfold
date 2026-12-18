@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "A game-aware Pokémon team builder: pick a game, draft six, analyse coverage, and export a shareable team card.",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18"
