@@ -6,6 +6,7 @@
 import { z } from 'zod';
 
 import { StatTupleSchema, TeraTypeSchema } from '@/data/schema';
+import { RESERVED_KEYS } from '@/domain/text/sanitize';
 
 export const MAX_TEAM_SIZE = 6;
 export const MAX_LEVEL = 100;
@@ -14,6 +15,9 @@ export const MAX_EV_PER_STAT = 252;
 export const MAX_IV = 31;
 /** Gen 1/2 determinant values. */
 export const MAX_DV = 15;
+export const MAX_TEAM_NAME = 48;
+export const MAX_GAME_SLUG = 64;
+export const MAX_TEAM_ID = 64;
 
 export const NATURE_SLUGS = [
   'hardy',
@@ -67,11 +71,29 @@ export const TeamMemberSchema = z.object({
 });
 export type TeamMember = z.infer<typeof TeamMemberSchema>;
 
+/** Lowercase kebab-case slug, as used for games and dexes. */
+export const GameSlugSchema = z
+  .string()
+  .min(1)
+  .max(MAX_GAME_SLUG)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Invalid slug');
+
+/**
+ * Team ids key a plain record, so they are restricted to a safe charset (covers
+ * `crypto.randomUUID()`) and may never name an inherited property such as `__proto__`.
+ */
+export const TeamIdSchema = z
+  .string()
+  .min(1)
+  .max(MAX_TEAM_ID)
+  .regex(/^[A-Za-z0-9_-]+$/, 'Invalid team id')
+  .refine((id) => !RESERVED_KEYS.has(id), 'Reserved team id');
+
 export const TeamSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1).max(48),
+  id: TeamIdSchema,
+  name: z.string().min(1).max(MAX_TEAM_NAME),
   /** Game slug from games.json (`national` allowed). */
-  game: z.string().min(1),
+  game: GameSlugSchema,
   members: z.array(TeamMemberSchema).max(MAX_TEAM_SIZE),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

@@ -3,10 +3,27 @@ import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+/**
+ * The CSP `<meta>` in index.html is written for the production build. The dev server injects an
+ * inline React Refresh preamble that its script hash cannot allow, so drop the meta tag in dev
+ * only. `vite build` and `vite preview` (and so the e2e suite) keep it.
+ */
+function devWithoutCspMeta(): Plugin {
+  return {
+    name: 'sixfold:dev-without-csp-meta',
+    apply: 'serve',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) => html.replace(/<meta\s+http-equiv="Content-Security-Policy"[^>]*>\s*/i, ''),
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
+    devWithoutCspMeta(),
     // Must run before the React plugin so generated routes are transformed.
     tanstackRouter({
       target: 'react',
@@ -30,16 +47,21 @@ export default defineConfig({
   },
   build: {
     target: 'es2023',
-    sourcemap: true,
+    // No production sourcemaps: static hosts deploy all of `dist/`, so any `.map` written here
+    // would be served publicly. The dev server still has full sourcemaps for debugging.
+    sourcemap: false,
     rolldownOptions: {
       treeshake: {
         // Our own modules have no import-time side effects (only `main.tsx` does, and CSS
         // imports, which this rule doesn't match). Saying so lets the bundler skip the modules a
         // barrel (`@/ui`, `@/domain`, `@/features/*`) re-exports but the importer doesn't use,
         // so a barrel import no longer drags a whole feature into the entry chunk.
+        // `src/app/zod-config.ts` is the exception: it exists for its side effect (global Zod
+        // config, which keeps Zod's `new Function` probe from tripping the CSP) and would be
+        // dropped as an unused import otherwise.
         moduleSideEffects: [
           {
-            test: /[\\/]src[\\/](app|data|domain|features|lib|ui)[\\/].*\.tsx?$/,
+            test: /[\\/]src[\\/](app|data|domain|features|lib|ui)[\\/](?!zod-config\.ts$).*\.tsx?$/,
             sideEffects: false,
           },
         ],

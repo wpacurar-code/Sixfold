@@ -22,6 +22,7 @@ import {
   createTeam as buildTeam,
   MAX_TEAM_SIZE,
   normalizeMemberForGame,
+  stripControlChars,
   TeamSchema,
   type SharedTeam,
   type Team,
@@ -32,6 +33,7 @@ import { toast } from '@/ui';
 
 import {
   emptyTeamsState,
+  getTeam,
   migrateTeamsState,
   sanitizeTeamsState,
   TEAMS_STORE_VERSION,
@@ -107,14 +109,29 @@ type TrackedState = Pick<TeamsState, 'teams' | 'order'>;
 const newId = (): string => crypto.randomUUID();
 const now = (): string => new Date().toISOString();
 
-/** Trim, collapse whitespace and clamp to the schema limit; `fallback` when nothing is left. */
+/** Collapse whitespace, drop control characters, trim and clamp to the schema limit; `fallback` when nothing is left. */
 export function normalizeTeamName(name: string, fallback = 'Untitled team'): string {
-  const clean = name.replace(/\s+/g, ' ').trim().slice(0, MAX_TEAM_NAME_LENGTH).trim();
+  // Whitespace (newlines, tabs) collapses to one space first; other control chars are dropped.
+  const clean = stripControlChars(name.replace(/\s+/g, ' '))
+    .trim()
+    .slice(0, MAX_TEAM_NAME_LENGTH)
+    .trim();
   return clean.length > 0 ? clean : fallback;
 }
 
+/**
+ * Strips control and bidi-override characters from a nickname (no trim: the editor writes on
+ * every keystroke and trims on blur). Returns the same object when nothing changes.
+ */
+function cleanNickname<T extends { nickname?: string | null }>(member: T): T {
+  const { nickname } = member;
+  if (typeof nickname !== 'string') return member;
+  const clean = stripControlChars(nickname);
+  return clean === nickname ? member : { ...member, nickname: clean };
+}
+
 const withFreshUids = (members: readonly TeamMember[]): TeamMember[] =>
-  members.slice(0, MAX_TEAM_SIZE).map((member) => ({ ...member, uid: newId() }));
+  members.slice(0, MAX_TEAM_SIZE).map((member) => ({ ...cleanNickname(member), uid: newId() }));
 
 // ---------------------------------------------------------------------------------------------
 // Storage: a localStorage adapter that never throws and sets unreadable data aside
@@ -257,7 +274,7 @@ export const useTeamsStore = create<TeamsState>()(
       (set, get) => {
         /** Apply `recipe` to one team; skips the write (and the history entry) on a no-op. */
         const updateTeam = (teamId: string, recipe: (team: Team) => Team | null): boolean => {
-          const team = get().teams[teamId];
+          const team = getTeam(get().teams, teamId);
           if (!team) return false;
           const next = recipe(team);
           if (next === null || next === team) return false;
@@ -295,7 +312,7 @@ export const useTeamsStore = create<TeamsState>()(
 
           deleteTeam: (teamId) => {
             const { teams, order } = get();
-            const team = teams[teamId];
+            const team = getTeam(teams, teamId);
             if (!team) return null;
             const { [teamId]: _removed, ...rest } = teams;
             set({ teams: rest, order: order.filter((id) => id !== teamId) });
@@ -308,7 +325,7 @@ export const useTeamsStore = create<TeamsState>()(
           },
 
           duplicateTeam: (teamId) => {
-            const source = get().teams[teamId];
+            const source = getTeam(get().teams, teamId);
             if (!source) return null;
             const stamp = now();
             const copy: Team = {
@@ -339,7 +356,7 @@ export const useTeamsStore = create<TeamsState>()(
             updateTeam(teamId, (team) =>
               team.members.length >= MAX_TEAM_SIZE || team.members.some((m) => m.uid === member.uid)
                 ? null
-                : { ...team, members: [...team.members, member] },
+                : { ...team, members: [...team.members, cleanNickname(member)] },
             ),
 
           updateMember: (teamId, uid, patch) => {
@@ -348,13 +365,14 @@ export const useTeamsStore = create<TeamsState>()(
               const current = team.members[index];
               if (!current) return null;
               const members = team.members.slice();
-              members[index] = { ...current, ...patch, uid };
+              members[index] = { ...current, ...cleanNickname(patch), uid };
               return { ...team, members };
             });
           },
 
           removeMember: (teamId, uid) => {
-            const removed = get().teams[teamId]?.members.find((m) => m.uid === uid) ?? null;
+            const removed =
+              getTeam(get().teams, teamId)?.members.find((m) => m.uid === uid) ?? null;
             if (!removed) return null;
             updateTeam(teamId, (team) => ({
               ...team,
@@ -376,7 +394,10 @@ export const useTeamsStore = create<TeamsState>()(
           },
 
           replaceMembers: (teamId, members) => {
-            updateTeam(teamId, (team) => ({ ...team, members: members.slice(0, MAX_TEAM_SIZE) }));
+            updateTeam(teamId, (team) => ({
+              ...team,
+              members: members.slice(0, MAX_TEAM_SIZE).map(cleanNickname),
+            }));
           },
 
           importTeam: (shared, game) => {
@@ -462,7 +483,7 @@ export function whenTeamsHydrated(): Promise<void> {
 /** Read one team after hydration (for route loaders). */
 export async function loadTeam(teamId: string): Promise<Team | undefined> {
   await whenTeamsHydrated();
-  return useTeamsStore.getState().teams[teamId];
+  return getTeam(useTeamsStore.getState().teams, teamId);
 }
 
 /**

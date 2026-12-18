@@ -15,6 +15,46 @@ export interface FetchOptions {
   readonly backoffMs?: number;
   readonly fetchImpl?: typeof fetch;
   readonly log?: (message: string) => void;
+  /** Per-attempt timeout covering the request and the body, in ms. */
+  readonly timeoutMs?: number;
+  /** Largest accepted body, in bytes (the biggest upstream CSV is ~18.7 MB). */
+  readonly maxBytes?: number;
+}
+
+export const DEFAULT_TIMEOUT_MS = 30_000;
+export const DEFAULT_MAX_BYTES = 50 * 1024 * 1024;
+
+/** A response we will never accept, however often we retry (too large). */
+class FatalFetchError extends Error {}
+
+/**
+ * Reads the body as UTF-8, refusing it as soon as it exceeds `maxBytes`: up front from
+ * `content-length` when the server sends one, otherwise while streaming.
+ */
+async function readCapped(response: Response, url: string, maxBytes: number): Promise<string> {
+  const tooLarge = () =>
+    new FatalFetchError(`GET ${url} -> body larger than ${String(maxBytes)} bytes`);
+  const declared = Number(response.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel();
+    throw tooLarge();
+  }
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let received = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    received += value.byteLength;
+    if (received > maxBytes) {
+      await reader.cancel();
+      throw tooLarge();
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
 }
 
 const sleep = (ms: number) =>
@@ -30,20 +70,30 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
-/** Fetches `url` as text, retrying network errors and 5xx/429 responses with backoff. */
+/**
+ * Fetches `url` as text, retrying network errors, timeouts and 5xx/429 responses with backoff.
+ * Each attempt is aborted after `timeoutMs`; bodies over `maxBytes` fail without a retry.
+ */
 export async function fetchText(
   url: string,
-  { attempts = 4, backoffMs = 500, fetchImpl = fetch }: FetchOptions = {},
+  {
+    attempts = 4,
+    backoffMs = 500,
+    fetchImpl = fetch,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    maxBytes = DEFAULT_MAX_BYTES,
+  }: FetchOptions = {},
 ): Promise<string> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      const response = await fetchImpl(url);
-      if (response.ok) return await response.text();
+      const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+      if (response.ok) return await readCapped(response, url, maxBytes);
       const retryable = response.status >= 500 || response.status === 429;
       lastError = new Error(`GET ${url} -> HTTP ${String(response.status)}`);
       if (!retryable) break;
     } catch (error) {
+      if (error instanceof FatalFetchError) throw error;
       lastError = error;
     }
     if (attempt < attempts) await sleep(backoffMs * 2 ** (attempt - 1));

@@ -30,6 +30,24 @@ export const emptyTeamsState = (): PersistedTeams => ({
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/**
+ * The team stored under `id`, ignoring inherited properties: `teams['constructor']` or
+ * `teams['__proto__']` must never resolve to something that is not a saved team.
+ */
+export function getTeam(teams: Readonly<Record<string, Team>>, id: string): Team | undefined {
+  return Object.hasOwn(teams, id) ? teams[id] : undefined;
+}
+
+/** Assigns an own, enumerable property, even for keys like `__proto__` (no prototype change). */
+function setOwn(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
 export type MigrationResult =
   | { readonly ok: true; readonly state: unknown }
   | {
@@ -47,10 +65,10 @@ function v0ToV1(state: unknown): unknown {
   for (const team of state.teams as unknown[]) {
     if (!isRecord(team) || typeof team.id !== 'string') {
       // Keep it under a synthetic key so sanitising quarantines it instead of dropping it.
-      teams[`v0-invalid-${order.length}-${Object.keys(teams).length}`] = team;
+      setOwn(teams, `v0-invalid-${order.length}-${Object.keys(teams).length}`, team);
       continue;
     }
-    teams[team.id] = { ...team, createdAt: team.createdAt ?? team.updatedAt };
+    setOwn(teams, team.id, { ...team, createdAt: team.createdAt ?? team.updatedAt });
     order.push(team.id);
   }
   return { version: 1, teams, order };
@@ -136,7 +154,7 @@ export function sanitizeTeamsState(input: unknown): SanitizeResult {
   const order: string[] = [];
   const savedOrder: unknown[] = Array.isArray(input.order) ? input.order : [];
   for (const id of savedOrder) {
-    if (typeof id === 'string' && id in teams && !seen.has(id)) {
+    if (typeof id === 'string' && Object.hasOwn(teams, id) && !seen.has(id)) {
       seen.add(id);
       order.push(id);
     }

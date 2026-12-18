@@ -2,6 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!--
+      Content-Security-Policy. Keep in sync with public/_headers and vercel.json, which add
+      frame-ancestors (ignored in a meta tag); `node scripts/csp-hash.ts` checks all three.
+      The sha256 covers the inline theme script below, byte for byte: after editing that script,
+      run `node scripts/csp-hash.ts --write`. See docs/security/headers.md.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-dZapDyQDm/cgpT9MTv2yhloGb/5Hs5dGfku2fxYqSVg='; style-src 'self'; style-src-elem 'self' 'unsafe-inline'; img-src 'self' data: blob: https://raw.githubusercontent.com; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Sixfold — a game-aware Pokémon team builder." />

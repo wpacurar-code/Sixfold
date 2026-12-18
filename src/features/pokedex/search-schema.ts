@@ -37,6 +37,10 @@ export const BST_STEP = 10;
 export const MAX_QUERY_LENGTH = 64;
 export const MAX_TYPE_FILTERS = 2;
 
+/** Well above the most dexes any game has (5). */
+const MAX_DEX_FILTERS = 20;
+/** Member uids are UUIDs (36 chars); legacy ids are shorter. */
+const MAX_EDIT_UID_LENGTH = 64;
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 export const BuildSearchSchema = z.object({
@@ -47,7 +51,7 @@ export const BuildSearchSchema = z.object({
   /** Generations the species was introduced in. */
   gens: z.array(z.int().min(1).max(9)).min(1).max(9).optional().catch(undefined),
   /** Enabled dex slugs; absent means every dex of the game. */
-  dex: z.array(slug).min(1).optional().catch(undefined),
+  dex: z.array(slug.max(64)).min(1).max(MAX_DEX_FILTERS).optional().catch(undefined),
   /** Include Pokémon obtainable only by transfer. */
   transfers: z.boolean().default(true).catch(true),
   legendary: z.enum(['only', 'hide']).optional().catch(undefined),
@@ -60,7 +64,7 @@ export const BuildSearchSchema = z.object({
   /** Absent means the sort's natural direction (see `effectiveSortDir`). */
   dir: z.enum(['asc', 'desc']).optional().catch(undefined),
   /** Uid of the team member open in the member editor (contract with `team-dock`). */
-  edit: z.string().min(1).optional().catch(undefined),
+  edit: z.string().min(1).max(MAX_EDIT_UID_LENGTH).optional().catch(undefined),
 });
 
 /** Validated search (defaults applied). */

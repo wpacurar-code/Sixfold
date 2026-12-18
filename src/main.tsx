@@ -1,3 +1,5 @@
+// First: Zod reads this config when schemas are created, and other modules create them on load.
+import '@/app/zod-config';
 import '@/styles/globals.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';

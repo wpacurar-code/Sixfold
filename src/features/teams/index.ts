@@ -6,6 +6,7 @@ export {
   type CurrentTeamActions,
 } from './current-team';
 export { CurrentTeamProvider } from './current-team-provider';
+export { getTeam } from './migrations';
 export { useTeam, useTeamHistory, useTeamsList, type TeamHistory } from './hooks';
 export { NewTeamDialog, type NewTeamDialogProps } from './new-team-dialog';
 export { formatRelativeTime, useNow } from './relative-time';

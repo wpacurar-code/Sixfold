@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { MAX_TEAM_SIZE, type TeamMember } from '@/domain';
 import { useOpenMemberEditor } from '@/features/member-editor';
-import { useCurrentTeam, useTeamsStore } from '@/features/teams';
+import { getTeam, useCurrentTeam, useTeamsStore } from '@/features/teams';
 import { toast } from '@/ui';
 
 import { insertMember, slotName, slotInfo } from './dock-model';
@@ -33,7 +33,7 @@ export function useDockActions(): DockActions {
   return useMemo((): DockActions => {
     /** Members as stored right now (undo handlers run long after this render). */
     const liveMembers = (): readonly TeamMember[] =>
-      useTeamsStore.getState().teams[teamId]?.members ?? [];
+      getTeam(useTeamsStore.getState().teams, teamId)?.members ?? [];
 
     return {
       edit: openEditor,

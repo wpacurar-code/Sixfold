@@ -21,3 +21,4 @@ export * from './suggest/suggest';
 export * from './showdown/showdown';
 export * from './share/codec';
 export * from './search/filter';
+export * from './text/sanitize';
