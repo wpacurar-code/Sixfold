@@ -22,6 +22,7 @@ import {
 import { NATURES } from '@/domain/stats/natures';
 import { isBattleFormSupported } from '@/domain/team/battle-form';
 import { normalizeMemberForGame } from '@/domain/team/factory';
+import { sanitizeText, stripControlChars } from '@/domain/text/sanitize';
 import {
   MAX_DV,
   MAX_IV,
@@ -126,6 +127,12 @@ const STAT_INDEX_BY_ID: ReadonlyMap<string, readonly number[]> = new Map([
 // ---------------------------------------------------------------------------------------------
 
 const MAX_NICKNAME = 24;
+/**
+ * Longest paste `parseShowdown` reads. Six fully specified sets (nickname, item, ability, level,
+ * shiny, tera, EVs, IVs, nature, four moves) take about 2 KB, so 20 000 characters is ~10×
+ * headroom while keeping every parse fast.
+ */
+export const MAX_PASTE_LENGTH = 20_000;
 const IGNORED_KEYS: ReadonlySet<string> = new Set([
   'happiness',
   'pokeball',
@@ -290,7 +297,7 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
   const label = base.displayName;
   const warn = (message: string) => warnings.push(`${label}: ${message}`);
 
-  let nickname = header.nickname;
+  let nickname = header.nickname === null ? null : sanitizeText(header.nickname) || null;
   if (nickname !== null && nickname.length > MAX_NICKNAME) {
     nickname = nickname.slice(0, MAX_NICKNAME);
     warn(`nickname shortened to ${MAX_NICKNAME} characters.`);
@@ -324,10 +331,11 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
 
   for (const line of rest) {
     if (line.startsWith('-') || line.startsWith('~')) {
-      const bracket = /\[(.*?)\]/.exec(line)?.[1]?.trim();
+      // Negated classes keep these linear on unbalanced input (`- [[[[…`).
+      const bracket = /\[([^\]]*)\]/.exec(line)?.[1]?.trim();
       const name = line
         .slice(1)
-        .replace(/\[.*?\]/g, '')
+        .replace(/\[[^\]]*\]/g, '')
         .trim();
       const id = toID(name);
       const isHiddenPower = id.startsWith(HIDDEN_POWER_ID);
@@ -432,7 +440,16 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
 export function parseShowdown(text: string, ctx: GameContext): ParseResult {
   const members: ParsedMember[] = [];
   const warnings: string[] = [];
-  for (const lines of splitSets(text, ctx.data)) {
+  let input = text;
+  if (input.length > MAX_PASTE_LENGTH) {
+    // Cut at the last line break inside the limit so no half line is parsed.
+    const cut = input.lastIndexOf('\n', MAX_PASTE_LENGTH);
+    input = input.slice(0, cut > 0 ? cut : MAX_PASTE_LENGTH);
+    warnings.push(
+      `Text longer than ${MAX_PASTE_LENGTH.toLocaleString('en-US')} characters; the rest was ignored.`,
+    );
+  }
+  for (const lines of splitSets(input, ctx.data)) {
     const result = parseSet(lines, ctx);
     warnings.push(...result.warnings);
     if (!result.member) continue;
@@ -488,10 +505,9 @@ function serializeMember(
   const entry = data.pokemon.get(member.pokemonId);
   if (!entry) return null;
   const species = entry.showdownName;
-  const name =
-    member.nickname !== null && member.nickname !== '' && member.nickname !== species
-      ? `${member.nickname} (${species})`
-      : species;
+  // Defensive: a control character in a stored nickname must never start a new export line.
+  const nickname = member.nickname === null ? '' : stripControlChars(member.nickname);
+  const name = nickname !== '' && nickname !== species ? `${nickname} (${species})` : species;
   const gender = member.gender === null ? '' : ` (${member.gender})`;
   const itemName = member.itemId === null ? undefined : data.items.get(member.itemId)?.name;
   const abilityName =

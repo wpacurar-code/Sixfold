@@ -2,7 +2,16 @@ import LZString from 'lz-string';
 import { z } from 'zod';
 
 import { TYPE_SLUGS, type TeraType } from '@/data/schema';
-import { NATURE_SLUGS, TeamSchema, type Team, type TeamMember } from '@/domain/team/model';
+import {
+  GameSlugSchema,
+  MAX_TEAM_NAME,
+  MAX_TEAM_SIZE,
+  NATURE_SLUGS,
+  TeamSchema,
+  type Team,
+  type TeamMember,
+} from '@/domain/team/model';
+import { stripControlChars, truncateText } from '@/domain/text/sanitize';
 
 export type ShareError =
   | { readonly kind: 'unsupported-version'; readonly version: string }
@@ -15,6 +24,18 @@ export type Result<T, E> =
 export type SharedTeam = Pick<Team, 'name' | 'game' | 'members'>;
 
 const VERSION = 'v1';
+
+/**
+ * Upper bound on the encoded body (after `v1.`), checked before decompressing. A maximal real
+ * team (6 members, 48-char name, 24-char nicknames, every field at its largest, random CJK text
+ * that compresses worst) encodes to about 1.2 KB; ASCII teams to about 0.4 KB. 8 KB leaves ~7×
+ * headroom while bounding lz-string's (quadratic) worst-case expansion to a few MB.
+ */
+export const MAX_SHARE_PAYLOAD_LENGTH = 8 * 1024;
+/** Upper bound on the decompressed JSON (a maximal real team is under 1 KB of JSON). */
+export const MAX_SHARE_JSON_LENGTH = 64 * 1024;
+/** Longest detail echoed back to the user in an error. */
+export const MAX_ERROR_DETAIL_LENGTH = 80;
 const TERA_TYPES: readonly TeraType[] = [...TYPE_SLUGS, 'stellar'];
 const GENDERS = [null, 'M', 'F'] as const;
 
@@ -49,7 +70,11 @@ const WireMemberSchema = z.tuple([
     .max(TERA_TYPES.length - 1),
   optionalId,
 ]);
-const WireTeamSchema = z.tuple([z.string(), z.string(), z.array(WireMemberSchema)]);
+const WireTeamSchema = z.tuple([
+  z.string().max(MAX_TEAM_NAME),
+  GameSlugSchema,
+  z.array(WireMemberSchema).max(MAX_TEAM_SIZE),
+]);
 type WireMember = z.infer<typeof WireMemberSchema>;
 type WireTeam = z.infer<typeof WireTeamSchema>;
 
@@ -95,7 +120,7 @@ function fromWireMember(w: WireMember, index: number): TeamMember {
   return {
     uid: `m${index}`,
     pokemonId,
-    nickname: nickname === 0 ? null : nickname,
+    nickname: nickname === 0 ? null : stripControlChars(nickname),
     level,
     gender: GENDERS[gender],
     shiny: shiny === 1,
@@ -118,13 +143,14 @@ export function encodeShare(team: SharedTeam): string {
 
 const malformed = (detail: string): Result<SharedTeam, ShareError> => ({
   ok: false,
-  error: { kind: 'malformed', detail },
+  error: { kind: 'malformed', detail: truncateText(detail, MAX_ERROR_DETAIL_LENGTH) },
 });
 
 function decompress(body: string): unknown {
   try {
     const json = LZString.decompressFromEncodedURIComponent(body);
-    return json ? (JSON.parse(json) as unknown) : undefined;
+    if (!json || json.length > MAX_SHARE_JSON_LENGTH) return undefined;
+    return JSON.parse(json) as unknown;
   } catch {
     return undefined;
   }
@@ -135,13 +161,23 @@ export function decodeShare(payload: string): Result<SharedTeam, ShareError> {
   const match = /^(v\d+)\.(.*)$/s.exec(payload.trim());
   if (!match) return malformed('Missing version prefix.');
   const [, version = '', body = ''] = match;
-  if (version !== VERSION) return { ok: false, error: { kind: 'unsupported-version', version } };
+  if (version !== VERSION) {
+    return {
+      ok: false,
+      error: { kind: 'unsupported-version', version: truncateText(version, 16) },
+    };
+  }
+  if (body.length > MAX_SHARE_PAYLOAD_LENGTH) return malformed('The link is too long.');
   const json = decompress(body);
   if (json === undefined) return malformed('Could not decompress the payload.');
   const wire = WireTeamSchema.safeParse(json);
   if (!wire.success) return malformed('Unexpected payload shape.');
   const [name, game, members] = wire.data;
-  const team = SharedTeamSchema.safeParse({ name, game, members: members.map(fromWireMember) });
+  const team = SharedTeamSchema.safeParse({
+    name: stripControlChars(name),
+    game,
+    members: members.map(fromWireMember),
+  });
   if (!team.success) {
     const issue = team.error.issues[0];
     return malformed(

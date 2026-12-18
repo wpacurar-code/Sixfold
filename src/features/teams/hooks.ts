@@ -3,11 +3,14 @@ import { useStore } from 'zustand';
 
 import type { Team } from '@/domain';
 
+import { getTeam } from './migrations';
 import { useTeamsStore } from './store';
 
 /** One team by id, or `undefined` once it no longer exists (deleted, undone). */
 export function useTeam(teamId: string | undefined): Team | undefined {
-  return useTeamsStore((state) => (teamId === undefined ? undefined : state.teams[teamId]));
+  return useTeamsStore((state) =>
+    teamId === undefined ? undefined : getTeam(state.teams, teamId),
+  );
 }
 
 /** Every saved team, most recently edited first. */

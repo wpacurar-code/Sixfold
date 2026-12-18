@@ -1,7 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { ensureGameData, ensureGames } from '@/data/hooks';
-import { decodeShare, type SharedTeam, type ShareError } from '@/domain';
+import {
+  decodeShare,
+  MAX_ERROR_DETAIL_LENGTH,
+  truncateText,
+  type SharedTeam,
+  type ShareError,
+} from '@/domain';
 
 import { normalizePayload } from './url';
 
@@ -28,7 +34,8 @@ export async function loadSharedTeam(
   const team = decoded.value;
   const games = await ensureGames(queryClient);
   if (!games.some((game) => game.slug === team.game)) {
-    return { status: 'unknown-game', game: team.game };
+    // Echoed on the error page: keep it short whatever the link carried.
+    return { status: 'unknown-game', game: truncateText(team.game, MAX_ERROR_DETAIL_LENGTH) };
   }
   await ensureGameData(queryClient, team.game);
   return { status: 'ok', team };

@@ -1,8 +1,14 @@
 import { ClipboardPasteIcon, FileInputIcon, TriangleAlertIcon } from 'lucide-react';
 import { useDeferredValue, useId, useMemo, useState } from 'react';
 
-import { parseShowdown, type GameContext, type ParsedMember, type Team } from '@/domain';
-import { bindTeamActions, useTeamsStore } from '@/features/teams';
+import {
+  MAX_PASTE_LENGTH,
+  parseShowdown,
+  type GameContext,
+  type ParsedMember,
+  type Team,
+} from '@/domain';
+import { bindTeamActions, getTeam, useTeamsStore } from '@/features/teams';
 import { cn } from '@/lib/cn';
 import {
   Button,
@@ -51,10 +57,12 @@ const canReadClipboard = () =>
 export function ShowdownImportDialog({ open, onOpenChange, team, ctx }: ShowdownImportDialogProps) {
   const textId = useId();
   const previewId = useId();
+  const limitId = useId();
   const [text, setText] = useState('');
   const room = roomFor(team.members);
   const [mode, setMode] = useState<ImportMode>(team.members.length === 0 ? 'replace' : 'add');
   const effectiveMode: ImportMode = room === 0 ? 'replace' : mode;
+  const atLimit = text.length >= MAX_PASTE_LENGTH;
   const deferredText = useDeferredValue(text);
   const result = useMemo(() => parseShowdown(deferredText, ctx), [deferredText, ctx]);
   const plan = planImport(team.members, result.members, effectiveMode, () => '');
@@ -82,7 +90,7 @@ export function ShowdownImportDialog({ open, onOpenChange, team, ctx }: Showdown
           label: 'Undo',
           onClick: () => {
             // Only undo while the team is exactly what the import made; never wipe later edits.
-            const current = useTeamsStore.getState().teams[team.id]?.members;
+            const current = getTeam(useTeamsStore.getState().teams, team.id)?.members;
             if (current && sameMembers(current, final.members)) {
               actions.replaceMembers(previous);
             } else {
@@ -99,7 +107,7 @@ export function ShowdownImportDialog({ open, onOpenChange, team, ctx }: Showdown
 
   const paste = async () => {
     try {
-      setText(await navigator.clipboard.readText());
+      setText((await navigator.clipboard.readText()).slice(0, MAX_PASTE_LENGTH));
     } catch {
       toast.error('Clipboard access was blocked. Paste with Ctrl+V instead.');
     }
@@ -144,10 +152,17 @@ export function ShowdownImportDialog({ open, onOpenChange, team, ctx }: Showdown
               }}
               placeholder={PLACEHOLDER}
               rows={14}
+              maxLength={MAX_PASTE_LENGTH}
               spellCheck={false}
-              aria-describedby={previewId}
+              aria-describedby={atLimit ? `${limitId} ${previewId}` : previewId}
               className="[field-sizing:fixed] max-h-[45dvh] min-h-64 resize-none numeric text-sm leading-relaxed"
             />
+            {atLimit && (
+              <p id={limitId} role="status" className="text-xs text-warning">
+                Text is limited to {MAX_PASTE_LENGTH.toLocaleString('en-US')} characters; anything
+                longer was cut. Six full sets need about 2,000.
+              </p>
+            )}
           </div>
 
           <section

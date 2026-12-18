@@ -52,7 +52,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="border-t border-subtle">
         <p className="mx-auto max-w-[1600px] px-4 py-4 text-xs text-muted md:px-6">
-          Fan project. Not affiliated with Nintendo, Game Freak or The Pokémon Company. Data:{' '}
+          Fan project. Not affiliated with Nintendo, Game Freak, Creatures or The Pokémon Company.
+          Sprites © The Pokémon Company. Data:{' '}
           <a
             href="https://pokeapi.co"
             target="_blank"
