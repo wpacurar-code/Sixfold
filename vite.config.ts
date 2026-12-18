@@ -47,9 +47,9 @@ export default defineConfig({
   },
   build: {
     target: 'es2023',
-    // Maps are still written (for local debugging and error triage) but the bundles carry no
-    // `sourceMappingURL`, and CI keeps `*.map` out of the uploaded artifact. Don't deploy them.
-    sourcemap: 'hidden',
+    // No production sourcemaps: static hosts deploy all of `dist/`, so any `.map` written here
+    // would be served publicly. The dev server still has full sourcemaps for debugging.
+    sourcemap: false,
     rolldownOptions: {
       treeshake: {
         // Our own modules have no import-time side effects (only `main.tsx` does, and CSS

@@ -98,10 +98,17 @@ fallback (`/* /index.html 200`); static files still take precedence.
 Same `public/_headers`. Cloudflare Pages serves `index.html` for unknown paths on its own when the
 project has no top-level `404.html`; it may warn about the `_redirects` fallback rule as a redirect loop and skip it, which is harmless.
 
+Caveat: that automatic fallback also answers missing `/assets/*` and `/data/*` files with
+`index.html` (status 200), which the `_headers` caching rules would then mark `immutable`. The
+`/assets/*` and `/data/*` 404 rules in `_redirects` are Netlify-only. On Cloudflare Pages, add a
+top-level `public/404.html` (disabling the automatic fallback) and keep the `/* /index.html 200`
+rule for client routes, or verify before launch that a missing chunk returns 404.
+
 ### Vercel
 
-`vercel.json` at the repository root: headers, caching and a rewrite of every path to
-`/index.html` (the filesystem is checked first, so assets and data are served as is). Framework
+`vercel.json` at the repository root: headers, caching and a rewrite of every path except
+`/assets/*` and `/data/*` to `/index.html` (the filesystem is checked first, so assets and data
+are served as is, and a missing hashed file is a real 404 instead of a cached `index.html`). Framework
 preset "Vite", output directory `dist`.
 
 ### GitHub Pages
@@ -120,7 +127,7 @@ the app but not ideal for crawlers). Prefer one of the hosts above for productio
 
 ## Sourcemaps
 
-`build.sourcemap` is `'hidden'`: `dist/assets/*.js.map` are written for local debugging but the
-bundles carry no `sourceMappingURL`, and CI excludes `*.map` from the uploaded `dist` artifact.
-Deploy without them: if a host deploys the whole `dist/` folder, delete the maps first
-(`find dist -name '*.map' -delete`), or upload them to an error tracker and then delete.
+`build.sourcemap` is `false`: production builds write no `.map` files, because every host above
+deploys the whole `dist/` folder. Debug with the dev server, which keeps full sourcemaps. If an
+error tracker is added later, emit `'hidden'` maps, upload them in CI and delete them before
+deploying.

@@ -103,6 +103,19 @@ describe('csp-hash helpers', () => {
       expect(problems.join('\n')).toMatch(/differs from the index\.html <meta> policy/);
     });
 
+    it('fails when the CSP <meta> comes after a script, even if a comment mentions it first', () => {
+      const root = fixture('a();', sha256Source('a();'));
+      const file = path.join(root, CSP_FILES.html);
+      const original = readFileSync(file, 'utf8');
+      const meta = /<meta\b[^>]*Content-Security-Policy[^>]*>/i.exec(original)?.[0] ?? '';
+      const moved = original
+        .replace(meta, '')
+        .replace('</head>', `${meta}\n</head>`)
+        .replace('<head>', '<head>\n<!-- Content-Security-Policy: see below -->');
+      writeFileSync(file, moved);
+      expect(checkCsp(root).problems.join('\n')).toMatch(/must come before the first <script>/);
+    });
+
     it('fails when a header policy lacks frame-ancestors', () => {
       const root = fixture('a();', sha256Source('a();'), '');
       expect(checkCsp(root).problems.join('\n')).toMatch(/missing frame-ancestors/);

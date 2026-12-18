@@ -46,8 +46,10 @@ export function sha256Source(content: string): string {
   return `'sha256-${createHash('sha256').update(content, 'utf8').digest('base64')}'`;
 }
 
+const CSP_META_TAG = /<meta\b[^>]*http-equiv\s*=\s*["']Content-Security-Policy["'][^>]*>/i;
+
 export function metaPolicy(html: string): string | undefined {
-  const tag = /<meta\b[^>]*http-equiv\s*=\s*["']Content-Security-Policy["'][^>]*>/i.exec(html)?.[0];
+  const tag = CSP_META_TAG.exec(html)?.[0];
   return tag ? /\bcontent\s*=\s*"([^"]*)"/i.exec(tag)?.[1] : undefined;
 }
 
@@ -128,7 +130,9 @@ export function checkCsp(root: string = ROOT): CspReport {
       problems.push(`${CSP_FILES.html} <meta>: frame-ancestors is ignored in a meta CSP.`);
     }
     const firstScript = html.search(/<script\b/i);
-    if (firstScript !== -1 && html.indexOf('Content-Security-Policy') > firstScript) {
+    // Position of the tag itself: comments may mention the policy before it.
+    const metaTag = CSP_META_TAG.exec(html)?.index ?? -1;
+    if (firstScript !== -1 && metaTag > firstScript) {
       problems.push(`${CSP_FILES.html}: the CSP <meta> must come before the first <script>.`);
     }
     for (const [where, policy] of policies.slice(1)) {
