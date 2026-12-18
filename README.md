@@ -102,8 +102,14 @@ More detail in [docs/architecture.md](docs/architecture.md),
   that keep the layers separate.
 - Vitest unit, component and property tests. Playwright end-to-end tests with axe accessibility
   scans.
-- Bundle budgets enforced with `size-limit`. GitHub Actions CI runs on every push.
+- Bundle budgets enforced with `size-limit`. GitHub Actions CI runs on pushes to `main`
+  and on pull requests.
 - Conventional Commits, enforced by commitlint and Husky with lint-staged.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) to report a vulnerability. The Content-Security-Policy, deployment
+headers and the latest audit are in [docs/security/](docs/security/).
 
 ## Credits
 

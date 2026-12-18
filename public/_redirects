@@ -1,0 +1,3 @@
+# SPA fallback for Netlify: unknown paths render the app (static files still take precedence).
+# Cloudflare Pages falls back to index.html on its own and ignores this rule.
+/*  /index.html  200
