@@ -6,7 +6,6 @@ import type { PokemonEntry, StatTuple, TypeSlug, TypeChartFile } from '@/data/sc
 import {
   battlingEntry,
   calcStats,
-  getNature,
   resolvePokemon,
   type GameContext,
   type Reason,
@@ -39,29 +38,18 @@ export interface SpeedTier {
   readonly name: string;
   /** Sprite id: the battling form's id. */
   readonly spriteId: number;
+  /** Base Speed of the battling form in the game. */
   readonly speed: number;
-  /** Nature effect on Speed, when the game has natures. */
-  readonly nature: 'up' | 'down' | null;
 }
 
-/** Members by final Speed, fastest first (ties keep team order). Unknown Pokémon are skipped. */
+/** Members by base Speed, fastest first (ties keep team order). Unknown Pokémon are skipped. */
 export function speedTiers(members: readonly TeamMember[], ctx: GameContext): SpeedTier[] {
   return members
     .flatMap((member): SpeedTier[] => {
       const entry = battlerOf(member, ctx);
-      const stats = finalStats(member, ctx);
-      if (!entry || !stats) return [];
-      const nature =
-        ctx.game.features.natures && member.nature !== null ? getNature(member.nature) : null;
-      return [
-        {
-          member,
-          name: memberName(member, ctx),
-          spriteId: entry.id,
-          speed: stats[5],
-          nature: nature?.plus === 'spe' ? 'up' : nature?.minus === 'spe' ? 'down' : null,
-        },
-      ];
+      if (!entry) return [];
+      const speed = resolvePokemon(entry, ctx.game).stats[5];
+      return [{ member, name: memberName(member, ctx), spriteId: entry.id, speed }];
     })
     .toSorted((a, b) => b.speed - a.speed);
 }

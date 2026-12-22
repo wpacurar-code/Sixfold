@@ -58,10 +58,11 @@ describe('cardSummary', () => {
 });
 
 describe('speedTiers', () => {
-  it('orders members by final speed and flags nature', () => {
-    const tiers = speedTiers(svTeam().members, sv);
-    expect(tiers[0]).toMatchObject({ name: 'Gengar', speed: 178, nature: 'up' });
-    expect(tiers[1]).toMatchObject({ name: 'Chompy', speed: 169, nature: 'up' });
+  it('orders members by base speed, ignoring level, nature and spread', () => {
+    const team = svTeam().members.map((m) => ({ ...m, level: 1 }));
+    const tiers = speedTiers(team, sv);
+    expect(tiers[0]).toMatchObject({ name: 'Gengar', speed: 110 });
+    expect(tiers[1]).toMatchObject({ name: 'Chompy', speed: 102 });
     const speeds = tiers.map((t) => t.speed);
     expect(speeds).toEqual(speeds.toSorted((a, b) => b - a));
   });

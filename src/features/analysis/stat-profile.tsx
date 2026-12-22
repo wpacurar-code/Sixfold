@@ -1,15 +1,7 @@
-import { ChevronsDownIcon, ChevronsUpIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { STAT_KEYS, type StatTuple } from '@/data/schema';
-import {
-  getNature,
-  resolvePokemon,
-  type GameContext,
-  type TeamMember,
-  type TeamSummary,
-} from '@/domain';
-import { cn } from '@/lib/cn';
+import { resolvePokemon, type GameContext, type TeamMember, type TeamSummary } from '@/domain';
 import { Sprite, StatBar, StatHex, ToggleGroup, ToggleGroupItem, type StatValues } from '@/ui';
 
 import { battlerOf, memberName, speedTiers } from './model';
@@ -119,24 +111,19 @@ export interface SpeedTiersProps {
   ctx: GameContext;
 }
 
-/** Members by final Speed (level, nature, EVs/IVs included), fastest first. */
+/** Members by base Speed, fastest first. */
 export function SpeedTiers({ members, ctx }: SpeedTiersProps) {
   const tiers = useMemo(() => speedTiers(members, ctx), [members, ctx]);
   const fastest = Math.max(1, ...tiers.map((t) => t.speed));
-  const { features } = ctx.game;
 
   return (
     <Panel
       label="Speed"
       title="Speed tiers"
-      description="Final Speed with each member's level, nature and spread."
+      description="Base Speed of each member's battling form."
     >
       <ol className="grid gap-1.5">
         {tiers.map((tier, rank) => {
-          const nature =
-            features.natures && tier.member.nature !== null
-              ? getNature(tier.member.nature).name
-              : null;
           return (
             <li
               key={tier.member.uid}
@@ -154,30 +141,9 @@ export function SpeedTiers({ members, ctx }: SpeedTiersProps) {
                 </div>
               </div>
               <div className="text-right">
-                <p
-                  className={cn(
-                    'flex items-center justify-end gap-0.5 numeric text-md font-semibold',
-                    tier.nature === 'up'
-                      ? 'text-accent-text'
-                      : tier.nature === 'down'
-                        ? 'text-eff-quarter dark:text-eff-0'
-                        : 'text-fg',
-                  )}
-                >
-                  {tier.nature === 'up' && <ChevronsUpIcon aria-hidden className="size-3.5" />}
-                  {tier.nature === 'down' && <ChevronsDownIcon aria-hidden className="size-3.5" />}
+                <p className="numeric text-md font-semibold text-fg">
                   {tier.speed}
-                  <span className="sr-only">
-                    {' '}
-                    Speed
-                    {tier.nature
-                      ? `, ${tier.nature === 'up' ? 'raised' : 'lowered'} by nature`
-                      : ''}
-                  </span>
-                </p>
-                <p className="text-2xs text-muted">
-                  Lv {tier.member.level}
-                  {nature && ` · ${nature}`}
+                  <span className="sr-only"> base Speed</span>
                 </p>
               </div>
             </li>
