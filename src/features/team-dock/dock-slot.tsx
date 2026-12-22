@@ -99,7 +99,12 @@ export function DockSlot({ member, info, index, fresh, ...menu }: DockSlotProps)
         aria-describedby={descriptionId}
         className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 pr-1 text-left focus-visible:outline-offset-[-2px]"
       >
-        <SlotArtwork member={member} title={info.speciesName} fresh={fresh} />
+        <SlotArtwork
+          member={member}
+          spriteId={info.spriteId}
+          title={info.speciesName}
+          fresh={fresh}
+        />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-base font-semibold text-fg">{info.title}</span>
@@ -132,10 +137,12 @@ export function DockSlot({ member, info, index, fresh, ...menu }: DockSlotProps)
 
 function SlotArtwork({
   member,
+  spriteId,
   title,
   fresh,
 }: {
   member: TeamMember;
+  spriteId: number;
   title: string;
   fresh: boolean;
 }) {
@@ -158,7 +165,7 @@ function SlotArtwork({
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: duration.slow, ease: easing }}
       >
-        <Sprite pokemonId={member.pokemonId} shiny={member.shiny} alt={title} size={56} />
+        <Sprite pokemonId={spriteId} shiny={member.shiny} alt={title} size={56} />
       </motion.span>
     </span>
   );

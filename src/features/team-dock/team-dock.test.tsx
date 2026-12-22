@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderBuildHarness, storedTeam } from '@/features/member-editor/test-utils';
+import { fixturePokemon } from '@/test/fixtures/data';
 import { svTeam, teamOf, memberOf } from '@/test/fixtures/teams';
 
 const SV = 'team-sv';
@@ -83,6 +84,26 @@ describe('TeamDock', () => {
       expect(router.state.location.search).toEqual({ edit: 'garchomp' });
     });
     expect(await screen.findByRole('dialog', { name: 'Chompy' })).toBeInTheDocument();
+  });
+
+  it('shows the chosen battle form in the slot artwork', async () => {
+    const { user } = await renderBuildHarness(
+      teamOf('sword-shield', [memberOf('charizard', 'sword-shield', { uid: 'zard' })]),
+    );
+    const slot = screen.getByRole('button', { name: 'Edit Charizard' });
+    const artwork = () => within(slot).getByRole('img', { hidden: true });
+    const { id: baseId } = fixturePokemon('charizard');
+    const { id: gmaxId } = fixturePokemon('charizard-gmax');
+    expect(artwork().getAttribute('src')).toContain(`/${String(baseId)}.png`);
+
+    await user.click(slot);
+    const dialog = await screen.findByRole('dialog', { name: 'Charizard' });
+    const forms = within(dialog).getByRole('group', { name: 'Battle form' });
+    await user.click(within(forms).getByRole('radio', { name: /Gigantamax/ }));
+
+    await waitFor(() => {
+      expect(artwork().getAttribute('src')).toContain(`/${String(gmaxId)}.png`);
+    });
   });
 
   it('reorders with the keyboard and announces it by name', async () => {

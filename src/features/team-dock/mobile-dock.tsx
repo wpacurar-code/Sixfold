@@ -2,7 +2,7 @@ import { ChevronUpIcon } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { MAX_TEAM_SIZE, resolvePokemon } from '@/domain';
+import { battlingEntry, MAX_TEAM_SIZE, resolvePokemon } from '@/domain';
 import { useCurrentTeam } from '@/features/teams';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, Sprite } from '@/ui';
 
@@ -33,7 +33,7 @@ export function MobileDock() {
         <span aria-hidden className="flex flex-1 items-center gap-1.5">
           {Array.from({ length: MAX_TEAM_SIZE }, (_, i) => {
             const member = team.members[i];
-            const entry = member && ctx.data.pokemon.get(member.pokemonId);
+            const entry = member && battlingEntry(member, ctx);
             if (!member || !entry) {
               return (
                 <span
@@ -50,7 +50,7 @@ export function MobileDock() {
                 data-type={type}
                 className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-type-soft ring-2 ring-type/60 ring-offset-1 ring-offset-surface"
               >
-                <Sprite pokemonId={member.pokemonId} shiny={member.shiny} alt="" size={40} />
+                <Sprite pokemonId={entry.id} shiny={member.shiny} alt="" size={40} />
               </span>
             );
           })}

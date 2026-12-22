@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fixtureContext, fixtureItem } from '@/test/fixtures/data';
+import { fixtureContext, fixtureItem, fixturePokemon } from '@/test/fixtures/data';
 import { memberOf, rbTeam, svGarchomp, svTeam } from '@/test/fixtures/teams';
 
 import { dockInsights, insertMember, reorderAnnouncer, slotInfo, slotName } from './dock-model';
@@ -26,6 +26,39 @@ describe('slotInfo', () => {
     expect(info.moveTypes).toEqual(['grass', null, null, null]);
     expect(info.errors.map((i) => i.code)).toContain('move-not-learnable');
     expect(info.warnings.map((i) => i.code)).toContain('empty-move-slots');
+  });
+
+  it('shows the base form when no battle form is set', () => {
+    const info = slotInfo(svGarchomp(), sv);
+    expect(info.spriteId).toBe(fixturePokemon('garchomp').id);
+  });
+
+  it('shows a legal Gigantamax form', () => {
+    const gmax = fixturePokemon('charizard-gmax');
+    const member = memberOf('charizard', 'sword-shield', { battleFormId: gmax.id });
+    const info = slotInfo(member, fixtureContext('sword-shield'));
+    expect(info.spriteId).toBe(gmax.id);
+    expect(info.speciesName).toBe('Charizard');
+  });
+
+  it('shows a Mega form, with its types, when the stone is held', () => {
+    const mega = fixturePokemon('charizard-mega-x');
+    const member = memberOf('charizard', 'national', {
+      battleFormId: mega.id,
+      itemSlug: 'charizardite-x',
+    });
+    const info = slotInfo(member, fixtureContext('national'));
+    expect(info.spriteId).toBe(mega.id);
+    expect(info.types).toEqual(['fire', 'dragon']);
+  });
+
+  it('falls back to the base form when the battle form is not legal', () => {
+    const member = memberOf('charizard', 'national', {
+      battleFormId: fixturePokemon('charizard-mega-x').id,
+    });
+    const info = slotInfo(member, fixtureContext('national'));
+    expect(info.spriteId).toBe(fixturePokemon('charizard').id);
+    expect(info.types).toEqual(['fire', 'flying']);
   });
 });
 

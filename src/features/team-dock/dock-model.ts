@@ -4,6 +4,7 @@
  */
 import type { Item, TypeSlug, Types } from '@/data/schema';
 import {
+  battlingEntry,
   defensiveProfile,
   MAX_TEAM_SIZE,
   offensiveCoverage,
@@ -24,6 +25,9 @@ export interface SlotInfo {
   readonly title: string;
   /** Species display name (e.g. "Alolan Raichu"); equals `title` without a nickname. */
   readonly speciesName: string;
+  /** Sprite id: the battling form (legal Mega / Gigantamax form), else the member itself. */
+  readonly spriteId: number;
+  /** Types of the battling form. */
   readonly types: Types | null;
   readonly item: Item | null;
   /** Type of each of the four move slots (`null` when empty or unknown). */
@@ -37,13 +41,15 @@ export interface SlotInfo {
 export function slotInfo(member: TeamMember, ctx: GameContext): SlotInfo {
   const entry = ctx.data.pokemon.get(member.pokemonId);
   const speciesName = entry?.displayName ?? `Pokémon #${member.pokemonId}`;
+  const battler = battlingEntry(member, ctx);
   const moves = member.moves.map((id) => (id === null ? undefined : ctx.data.moves.get(id)));
   const issues = validateMember(member, ctx);
   return {
     uid: member.uid,
     title: member.nickname ?? speciesName,
     speciesName,
-    types: entry ? resolvePokemon(entry, ctx.game).types : null,
+    spriteId: battler?.id ?? member.pokemonId,
+    types: battler ? resolvePokemon(battler, ctx.game).types : null,
     item: member.itemId === null ? null : (ctx.data.items.get(member.itemId) ?? null),
     moveTypes: moves.map((move) => (move ? resolveMove(move, ctx.game).type : null)),
     moveNames: moves.flatMap((move) => (move ? [move.name] : [])),
