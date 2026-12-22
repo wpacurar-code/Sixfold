@@ -114,6 +114,14 @@ export function hexScale(level: number, system: StatSystem): number {
   return Math.max(1, stats[1]);
 }
 
+/** Base-stat hexagon ring, as in the Pokédex: few base stats pass it. */
+const BASE_HEX_FLOOR = 200;
+
+/** The value at the base-stat hexagon's outer ring: 200, or the highest stat if above it. */
+export function baseHexScale(stats: StatTuple): number {
+  return Math.max(BASE_HEX_FLOOR, ...stats);
+}
+
 export type StatRecord = Readonly<Record<StatKey, number>>;
 
 export const toStatRecord = (stats: StatTuple): StatRecord => ({

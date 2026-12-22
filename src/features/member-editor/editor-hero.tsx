@@ -1,6 +1,6 @@
 import { SparklesIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import type { PokemonEntry, StatTuple, Types } from '@/data/schema';
 import { baseStatTotal, MAX_LEVEL, type StatSystem } from '@/domain';
@@ -12,6 +12,7 @@ import {
   IconButton,
   Input,
   Label,
+  SegmentedControl,
   Select,
   SelectContent,
   SelectItem,
@@ -20,10 +21,17 @@ import {
   Sprite,
   StatHex,
   TypeBadge,
+  type SegmentedOption,
 } from '@/ui';
 
 import { BattleFormPicker } from './battle-form-picker';
-import { genderOptions, hexScale, toStatRecord, type NatureMarks } from './editor-model';
+import {
+  baseHexScale,
+  genderOptions,
+  hexScale,
+  toStatRecord,
+  type NatureMarks,
+} from './editor-model';
 import { FieldIssues } from './field-issues';
 import { NumberField } from './number-field';
 import type { EditorFieldProps } from './types';
@@ -226,6 +234,9 @@ function Artwork({
   );
 }
 
+/** What the hero hexagon draws: the species' base stats, or the member's stats at its level. */
+type StatView = 'base' | 'level';
+
 function StatPanel({
   member,
   battling,
@@ -236,7 +247,16 @@ function StatPanel({
   natureMarks,
   system,
 }: EditorHeroProps) {
-  const total = finalStats.reduce((sum, v) => sum + v, 0);
+  const [view, setView] = useState<StatView>('base');
+  const { level } = member;
+  const bst = baseStatTotal(baseStats);
+  const total = view === 'base' ? bst : finalStats.reduce((sum, v) => sum + v, 0);
+  // Spelled out, not "Lv.": a radio's visible text must be its accessible name (WCAG 2.5.3).
+  const viewOptions: readonly SegmentedOption<StatView>[] = [
+    { value: 'base', label: 'Base' },
+    { value: 'level', label: `Level ${level}` },
+  ];
+
   return (
     <div className="flex flex-col rounded-xl border border-subtle bg-surface p-3">
       <div className="flex items-baseline justify-between gap-2">
@@ -244,35 +264,54 @@ function StatPanel({
           {battling.id === entry.id ? 'Stats' : `${battling.displayName} stats`}
         </span>
         <span className="text-xs text-muted">
-          Lv. <span className="numeric text-fg">{member.level}</span>
+          Lv. <span className="numeric text-fg">{level}</span>
           <span aria-hidden> · </span>
           <span className="sr-only">, </span>
-          BST <span className="numeric text-fg">{baseStatTotal(baseStats)}</span>
+          BST <span className="numeric text-fg">{bst}</span>
         </span>
       </div>
+      <SegmentedControl
+        aria-label="Show stats"
+        size="sm"
+        value={view}
+        onValueChange={setView}
+        options={viewOptions}
+        className="mt-2 self-start"
+      />
       <div className="grid flex-1 place-items-center py-2">
-        <StatHex
-          values={toStatRecord(finalStats)}
-          compare={toStatRecord(baselineStats)}
-          max={hexScale(member.level, system)}
-          nature={natureMarks}
-          size={248}
-          label={`Final stats at level ${member.level}`}
-          compareLabel="untrained"
-        />
+        {view === 'base' ? (
+          <StatHex
+            values={toStatRecord(baseStats)}
+            max={baseHexScale(baseStats)}
+            size={248}
+            label="Base stats"
+          />
+        ) : (
+          <StatHex
+            values={toStatRecord(finalStats)}
+            compare={toStatRecord(baselineStats)}
+            max={hexScale(level, system)}
+            nature={natureMarks}
+            size={248}
+            label={`Final stats at level ${level}`}
+            compareLabel="untrained"
+          />
+        )}
       </div>
       <div className="flex items-center justify-between gap-3 text-2xs text-muted">
-        <span className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5">
-            <span aria-hidden className="h-0.5 w-3.5 rounded-full bg-accent" />
-            Final
+        {view === 'level' && (
+          <span className="flex items-center gap-3">
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="h-0.5 w-3.5 rounded-full bg-accent" />
+              Final
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="w-3.5 border-t border-dashed border-muted" />
+              Untrained
+            </span>
           </span>
-          <span className="flex items-center gap-1.5">
-            <span aria-hidden className="w-3.5 border-t border-dashed border-muted" />
-            Untrained
-          </span>
-        </span>
-        <span>
+        )}
+        <span className="ml-auto">
           Total <span className="numeric text-fg">{total}</span>
         </span>
       </div>

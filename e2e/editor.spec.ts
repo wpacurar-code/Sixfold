@@ -162,6 +162,71 @@ test.describe('member editor (Scarlet & Violet)', () => {
   });
 });
 
+test.describe('member editor stats', () => {
+  const empty = team({ id: 'e2e-editor-stats', name: 'Stat check', game: 'scarlet-violet' });
+
+  // A fresh member is level 50 with IV 31 and EV 0, so its calculated Speed (85) differs from
+  // the species' base Speed (65). The editor showed only the former under a plain "Stats".
+  test('a newly added Charmander shows base stats first, level-50 stats on request', async ({
+    page,
+    seedTeams,
+  }) => {
+    await seedTeams([empty]);
+    await gotoBuild(page, empty.id, '?q=charmander');
+    const sheet = editor(page, 'Charmander');
+
+    await test.step('add Charmander and open its editor', async () => {
+      const cell = pokedexGrid(page).getByRole('gridcell', { name: /^Charmander,/ });
+      await cell.hover();
+      await cell.getByRole('button', { name: 'Add Charmander to team' }).click();
+      await dock(page).getByRole('button', { name: 'Edit Charmander' }).click();
+      await expect(sheet).toBeVisible();
+    });
+
+    const view = sheet.getByRole('radiogroup', { name: 'Show stats' });
+    const base = view.getByRole('radio', { name: 'Base' });
+    const level = view.getByRole('radio', { name: 'Level 50' });
+    const speedAxis = (hex: Locator) => hex.locator('text').filter({ hasText: /^Spe/ });
+
+    await test.step('the hexagon shows base stats by default: Speed 65', async () => {
+      await expect(base).toBeChecked();
+      const hex = sheet.getByRole('img', {
+        name: 'Base stats: HP 39, Attack 52, Defense 43, Special Attack 60, Special Defense 50, Speed 65',
+      });
+      await expect(hex).toBeVisible();
+      await expect(speedAxis(hex)).toHaveText('Spe65');
+      await expect(sheet.getByText('Total 309', { exact: true })).toBeVisible();
+    });
+
+    await test.step('Level 50 shows the calculated stats: Speed 85', async () => {
+      await level.click();
+      await expect(level).toBeChecked();
+      const hex = sheet.getByRole('img', {
+        name: /^Final stats at level 50: HP 114, Attack 72, Defense 63, Special Attack 80, Special Defense 70, Speed 85\./,
+      });
+      await expect(hex).toBeVisible();
+      await expect(speedAxis(hex)).toHaveText('Spe85');
+      await expect(sheet.getByText('Untrained', { exact: true })).toBeVisible();
+    });
+
+    await test.step('the stat table labels its calculated column "Lv. 50"', async () => {
+      const table = sheet.getByRole('table', { name: 'Stats' });
+      const header = table.getByRole('columnheader', { name: 'Level 50' });
+      await expect(header.getByText('Lv. 50', { exact: true })).toBeVisible();
+      await expect(table.getByRole('columnheader', { name: 'Final' })).toHaveCount(0);
+      await expect(table.getByRole('cell', { name: '65', exact: true })).toBeVisible();
+      await expect(table.getByRole('cell', { name: 'Level 50 Speed 85' })).toBeVisible();
+    });
+
+    await test.step('reopening the editor starts on base stats again', async () => {
+      await sheet.getByRole('button', { name: 'Close' }).click();
+      await expect(sheet).toBeHidden();
+      await dock(page).getByRole('button', { name: 'Edit Charmander' }).click();
+      await expect(base).toBeChecked();
+    });
+  });
+});
+
 test.describe('member editor is game-aware', () => {
   test('Red & Blue: no ability, nature or item; Clefairy is Normal', async ({
     page,
