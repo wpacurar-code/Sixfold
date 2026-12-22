@@ -1,4 +1,4 @@
-import { dock, expect, pokedexGrid, readResultCount, resultCount, svTeam, test } from './fixtures';
+import { dock, expect, pokedexGrid, svTeam, test } from './fixtures';
 
 test.describe('home', () => {
   test('creates a Scarlet & Violet team and adds Garchomp', async ({ page }) => {
@@ -27,18 +27,14 @@ test.describe('home', () => {
       await expect(firstCell).toContainText('#0001');
     });
 
-    await test.step('toggling the Kitakami dex changes the result count', async () => {
-      await expect(resultCount(page)).toHaveText(/^\d+ Pokémon$/);
-      const all = await readResultCount(page);
-      await page.getByRole('button', { name: /^Kitakami/ }).click();
-      await expect(page).toHaveURL(/dex=/);
-      await expect.poll(() => readResultCount(page)).not.toBe(all);
-      const kitakami = await readResultCount(page);
-      expect(kitakami).toBeGreaterThan(0);
-      expect(kitakami).toBeLessThan(all);
-      // Toggling it off again restores the full pool.
-      await page.getByRole('button', { name: /^Kitakami/ }).click();
-      await expect.poll(() => readResultCount(page)).toBe(all);
+    await test.step('DLC (Spinarak) and transfer-only (Articuno) Pokémon are always listed', async () => {
+      const search = page.getByRole('searchbox', { name: 'Search Pokémon by name or number' });
+      for (const name of ['Spinarak', 'Articuno']) {
+        await search.fill(name);
+        await expect(
+          pokedexGrid(page).getByRole('gridcell', { name: new RegExp(`^${name},`) }),
+        ).toBeVisible();
+      }
     });
 
     await test.step('search "garch" and add Garchomp', async () => {

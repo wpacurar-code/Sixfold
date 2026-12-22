@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fixtureContext, fixtureMove, fixturePokemon } from '@/test/fixtures/data';
 
-import { FULL_POOL, poolEntries } from '@/domain/pool/availability';
+import { poolEntries } from '@/domain/pool/availability';
 
 import {
   filterPokemon,
@@ -14,7 +14,7 @@ import {
 
 const sv = fixtureContext('scarlet-violet');
 const rb = fixtureContext('red-blue');
-const svPool = poolEntries(sv, FULL_POOL);
+const svPool = poolEntries(sv);
 const filtered = (filters: PokemonFilters, ctx = sv, pool = svPool) =>
   filterPokemon(pool, filters, ctx).map((p) => p.slug);
 
@@ -53,7 +53,7 @@ describe('filterPokemon', () => {
   it('matches resolved types (all of them)', () => {
     expect(filtered({ types: ['dragon', 'ground'] })).toEqual(['gible', 'gabite', 'garchomp']);
     expect(filtered({ types: ['fairy'] })).toEqual(['flabebe', 'clefairy', 'clefable']);
-    const rbPool = poolEntries(rb, FULL_POOL);
+    const rbPool = poolEntries(rb);
     expect(filtered({ types: ['fairy'] }, rb, rbPool)).toEqual([]);
     expect(filtered({ types: ['normal'] }, rb, rbPool)).toEqual([
       'clefairy',
@@ -79,7 +79,7 @@ describe('filterPokemon', () => {
     expect(filtered({ minBst: 590 })).toEqual(['garchomp']);
     // Pikachu's Gen 1 stats are lower (BST 300 vs 320).
     expect(filtered({ q: 'pikachu', minBst: 320 })).toEqual(['pikachu']);
-    expect(filtered({ q: 'pikachu', minBst: 320 }, rb, poolEntries(rb, FULL_POOL))).toEqual([]);
+    expect(filtered({ q: 'pikachu', minBst: 320 }, rb, poolEntries(rb))).toEqual([]);
   });
 
   it('filters by fully evolved and learnable moves', () => {

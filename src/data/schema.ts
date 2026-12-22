@@ -126,7 +126,7 @@ export const GameSchema = z.object({
   /** PokeAPI version-group `order`; chronological sort key. */
   order: nonNegInt,
   versions: z.array(z.object({ slug, name: z.string().min(1) })),
-  /** Regional dexes; DLC dexes appear here as toggles. Empty for games without a dex mapping. */
+  /** Regional dexes, DLC dexes included. Empty for games without a dex mapping. */
   dexes: z.array(GameDexSchema),
   features: GameFeaturesSchema,
   /** Signature colour of the game (hex), used for badges and the team card. */
@@ -411,7 +411,7 @@ export const PoolEntrySchema = z.object({
   id: posInt,
   /**
    * Regional dex numbers keyed by dex slug (0 is valid: Victini is #000 in Unova). Empty when the Pokémon is only obtainable by
-   * transfer (e.g. via HOME) — the UI exposes those behind a "Transfer only" toggle.
+   * transfer (e.g. via HOME); the UI labels those "Transfer only".
    */
   dex: z.record(slug, nonNegInt),
 });

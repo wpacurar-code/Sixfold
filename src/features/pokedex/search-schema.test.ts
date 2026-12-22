@@ -8,7 +8,7 @@ import {
   type BuildSearch,
 } from './search-schema';
 
-const DEFAULTS: BuildSearch = { transfers: true, sort: 'dex' };
+const DEFAULTS: BuildSearch = { sort: 'dex' };
 
 describe('BuildSearchSchema', () => {
   it('fills defaults for an empty search', () => {
@@ -20,8 +20,6 @@ describe('BuildSearchSchema', () => {
       q: 'chomp',
       types: ['dragon', 'ground'],
       gens: [4, 9],
-      dex: ['paldea', 'kitakami'],
-      transfers: false,
       legendary: 'hide',
       mythical: 'only',
       evolved: 'final',

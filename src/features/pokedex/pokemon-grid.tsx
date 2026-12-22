@@ -37,8 +37,6 @@ export interface PokemonGridHandle {
 export interface PokemonGridProps {
   readonly entries: readonly PokemonEntry[];
   readonly ctx: GameContext;
-  /** Enabled dexes, so card numbers come from a dex the user is browsing. */
-  readonly dexes: readonly string[] | 'all';
   readonly onTeam: ReadonlySet<number>;
   readonly onAdd: (entry: PokemonEntry) => void;
   readonly onOpen: (entry: PokemonEntry) => void;
@@ -82,7 +80,6 @@ function scrollRowIntoView(row: number, gridTop: number, inset: number) {
 export function PokemonGrid({
   entries,
   ctx,
-  dexes,
   onTeam,
   onAdd,
   onOpen,
@@ -109,7 +106,7 @@ export function PokemonGrid({
 
   useImperativeHandle(ref, () => ({ focus: () => gridRef.current?.focus() }), []);
 
-  const cards = useMemo(() => entries.map((e) => cardData(e, ctx, dexes)), [entries, ctx, dexes]);
+  const cards = useMemo(() => entries.map((e) => cardData(e, ctx)), [entries, ctx]);
 
   const virtualizer = useWindowVirtualizer({
     count: rows,

@@ -70,17 +70,16 @@ describe('PokemonDetailSheet', () => {
     expect(within(sheet).getByText(/flies at speeds equal to a jet fighter/)).toBeInTheDocument();
   });
 
-  it('lists base stats with their total', () => {
+  it('lists base stats as bars with their total, and no hexagon', () => {
     setup('garchomp');
     const stats = section('Base stats');
+    expect(within(stats).getAllByRole('meter')).toHaveLength(6);
     expect(within(stats).getByRole('meter', { name: 'Attack' })).toHaveAttribute(
       'aria-valuenow',
       '130',
     );
     expect(within(stats).getByText('600')).toBeInTheDocument();
-    expect(
-      within(stats).getByRole('img', { name: /Garchomp base stats: HP 108/ }),
-    ).toBeInTheDocument();
+    expect(within(stats).queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('describes abilities for the game, flagging the hidden one', () => {

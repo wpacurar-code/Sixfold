@@ -4,7 +4,7 @@ import { defenseMultiplier } from '@/domain/analysis/matchups';
 import { damagingMoves, offensiveCoverage } from '@/domain/analysis/offense';
 import type { GameContext } from '@/domain/context';
 import { baseStatTotal, resolvePokemon, type ResolvedPokemon } from '@/domain/game/resolve';
-import { FULL_POOL, isFullyEvolved, poolEntries } from '@/domain/pool/availability';
+import { isFullyEvolved, poolEntries } from '@/domain/pool/availability';
 import type { TeamMember } from '@/domain/team/model';
 import { matchup, typeName } from '@/domain/types/effectiveness';
 
@@ -126,7 +126,7 @@ export function suggest(
   // Coverage gaps only mean something once the team has attacks.
   const hasAttacks = damagingMoves(members, ctx).length > 0;
   const uncovered = hasAttacks ? offensiveCoverage(members, ctx).uncovered : [];
-  const candidates = (opts.candidates ?? poolEntries(ctx, FULL_POOL)).filter(
+  const candidates = (opts.candidates ?? poolEntries(ctx)).filter(
     (entry) =>
       !entry.battleOnly &&
       !onTeam.has(entry.speciesId) &&

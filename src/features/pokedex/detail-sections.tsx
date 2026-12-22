@@ -5,7 +5,7 @@ import { Fragment, useId, type ReactNode } from 'react';
 import { STAT_KEYS, type PokemonEntry, type StatTuple } from '@/data/schema';
 import { baseStatTotal } from '@/domain';
 import { cn } from '@/lib/cn';
-import { Badge, SectionLabel, Sprite, StatBar, StatHex, TypeBadge } from '@/ui';
+import { Badge, SectionLabel, Sprite, StatBar, TypeBadge } from '@/ui';
 
 import {
   formatMultiplier,
@@ -27,28 +27,19 @@ export function DetailSection({ title, children }: { title: string; children: Re
   );
 }
 
-export function BaseStats({ stats, name }: { stats: StatTuple; name: string }) {
+export function BaseStats({ stats }: { stats: StatTuple }) {
   const values = statRecord(stats);
   return (
-    <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <div className="flex flex-col gap-1.5">
-        {STAT_KEYS.map((stat) => (
-          <StatBar key={stat} stat={stat} value={values[stat]} />
-        ))}
-        <div className="mt-1 grid grid-cols-[3.25rem_2.5rem_1fr] items-center gap-2 border-t border-subtle pt-2">
-          <span className="text-sm font-medium text-fg">Total</span>
-          <span className="text-right numeric text-sm font-semibold text-fg">
-            {baseStatTotal(stats)}
-          </span>
-        </div>
+    <div className="flex flex-col gap-1.5">
+      {STAT_KEYS.map((stat) => (
+        <StatBar key={stat} stat={stat} value={values[stat]} />
+      ))}
+      <div className="mt-1 grid grid-cols-[3.25rem_2.5rem_1fr] items-center gap-2 border-t border-subtle pt-2">
+        <span className="text-sm font-medium text-fg">Total</span>
+        <span className="text-right numeric text-sm font-semibold text-fg">
+          {baseStatTotal(stats)}
+        </span>
       </div>
-      <StatHex
-        values={values}
-        label={`${name} base stats`}
-        size={208}
-        max={200}
-        className="mx-auto"
-      />
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { RotateCcwIcon } from 'lucide-react';
 import { useId, useMemo, type ReactNode } from 'react';
 
 import { typesInGen, type GameContext } from '@/domain';
-import { DexToggles } from '@/features/game-select';
 import { cn } from '@/lib/cn';
 import { Button, SectionLabel } from '@/ui';
 
@@ -54,10 +53,6 @@ const EVOLUTION_OPTIONS = [
 
 const fromTri = (value: Tri) => (value === 'all' ? undefined : value);
 
-/** Pool has Pokémon with no regional dex number (only obtainable by transfer). */
-const hasTransferOnly = (ctx: GameContext) =>
-  ctx.shard.pool.some((entry) => Object.keys(entry.dex).length === 0);
-
 /** Every Pokédex filter, URL-driven. Rendered as a sticky rail on desktop and in a sheet below. */
 export function FilterRail({
   search,
@@ -72,7 +67,6 @@ export function FilterRail({
   const { game } = ctx;
   const types = useMemo(() => typesInGen(ctx.data.typeChart, game.generation), [ctx, game]);
   const moves = useMemo(() => poolMoves(ctx), [ctx]);
-  const showDexes = game.dexes.length > 1 || (game.dexes.length === 1 && hasTransferOnly(ctx));
   const filterCount = activeFilters(search, ctx).length;
 
   return (
@@ -94,20 +88,6 @@ export function FilterRail({
           {headerAction}
         </div>
       </div>
-
-      {showDexes && (
-        <DexToggles
-          dexes={game.dexes.length > 1 ? game.dexes : []}
-          value={search.dex ?? []}
-          onChange={(dex) => {
-            onSearchChange({ dex: nonEmpty(dex) });
-          }}
-          includeTransfers={search.transfers}
-          onIncludeTransfersChange={(transfers) => {
-            onSearchChange({ transfers });
-          }}
-        />
-      )}
 
       <FilterSection label="Type" aside={<span className="text-2xs text-faint">Up to 2</span>}>
         {(labelId) => (

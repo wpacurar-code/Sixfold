@@ -2,16 +2,6 @@ import type { GameShard, PokemonEntry, PoolEntry } from '@/data/schema';
 import type { GameContext } from '@/domain/context';
 import { memoizeWeak } from '@/domain/internal/memo';
 
-export interface PoolOptions {
-  /** Enabled dex slugs; `'all'` enables every dex of the game. */
-  readonly dexes: readonly string[] | 'all';
-  /** Include Pokémon obtainable only by transfer (empty `dex` in the shard). */
-  readonly includeTransfers: boolean;
-}
-
-/** Every dex enabled, transfers included: everything the game's shard lists. */
-export const FULL_POOL: PoolOptions = { dexes: 'all', includeTransfers: true };
-
 /** Shard pool entries keyed by pokemon id. */
 export const poolIndex = memoizeWeak(
   (shard: GameShard): ReadonlyMap<number, PoolEntry> => new Map(shard.pool.map((p) => [p.id, p])),
@@ -22,22 +12,10 @@ export function isInPool(pokemonId: number, ctx: GameContext): boolean {
   return poolIndex(ctx.shard).has(pokemonId);
 }
 
-const isTransferOnly = (entry: PoolEntry) => Object.keys(entry.dex).length === 0;
-
-/**
- * Team-eligible Pokémon for the game, in shard order. Games without regional dexes (National
- * mode, Colosseum/XD) have no dex toggles, so their whole pool is always included.
- */
-export function poolEntries(ctx: GameContext, opts: PoolOptions): PokemonEntry[] {
-  const hasDexes = ctx.game.dexes.length > 0;
-  const enabled = opts.dexes === 'all' ? null : new Set(opts.dexes);
-  const included = (entry: PoolEntry): boolean => {
-    if (!hasDexes) return true;
-    if (isTransferOnly(entry)) return opts.includeTransfers;
-    return enabled === null || Object.keys(entry.dex).some((dex) => enabled.has(dex));
-  };
+/** Team-eligible Pokémon for the game (every dex, DLC and transfers included), in shard order. */
+export function poolEntries(ctx: GameContext): PokemonEntry[] {
   return ctx.shard.pool.flatMap((entry) => {
-    const pokemon = included(entry) ? ctx.data.pokemon.get(entry.id) : undefined;
+    const pokemon = ctx.data.pokemon.get(entry.id);
     return pokemon ? [pokemon] : [];
   });
 }
@@ -61,18 +39,14 @@ export function isFullyEvolved(entry: PokemonEntry, ctx: GameContext): boolean {
 }
 
 /**
- * Regional dex number to display for the entry: the first of the game's dexes (in game order,
- * restricted to `enabledDexes` when given) that numbers it; otherwise the national number.
+ * Regional dex number to display for the entry: the first of the game's dexes (in game order)
+ * that numbers it; otherwise the national number.
  */
-export function dexNumber(
-  entry: PokemonEntry,
-  ctx: GameContext,
-  enabledDexes: readonly string[] | 'all' = 'all',
-): { dex: string; number: number } {
+export function dexNumber(entry: PokemonEntry, ctx: GameContext): { dex: string; number: number } {
   const numbers = poolIndex(ctx.shard).get(entry.id)?.dex ?? {};
   for (const { slug } of ctx.game.dexes) {
     const number = numbers[slug];
-    if (number !== undefined && (enabledDexes === 'all' || enabledDexes.includes(slug))) {
+    if (number !== undefined) {
       return { dex: slug, number };
     }
   }

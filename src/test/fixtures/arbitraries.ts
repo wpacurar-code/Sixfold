@@ -33,7 +33,7 @@ export function memberArb(game: FixtureGameSlug): fc.Arbitrary<TeamMember> {
   const ctx = fixtureContext(game);
   const { features } = ctx.game;
   const gen12 = features.statSystem === 'gen12';
-  const pool = poolEntries(ctx, { dexes: 'all', includeTransfers: true });
+  const pool = poolEntries(ctx);
   return fc.constantFrom(...pool).chain((entry) => {
     const resolved = resolvePokemon(entry, ctx.game);
     const abilityIds = [resolved.abilities.primary, resolved.abilities.secondary].filter(

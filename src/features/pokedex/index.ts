@@ -13,7 +13,6 @@ export {
   applySearchPatch,
   CLEAR_FILTERS,
   toPokemonFilters,
-  toPoolOptions,
   type ActiveFilter,
   type SearchPatch,
 } from './search-filters';

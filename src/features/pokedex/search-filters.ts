@@ -3,13 +3,7 @@
  * the small state transitions the filter controls perform.
  */
 import type { TypeSlug } from '@/data/schema';
-import {
-  typeName,
-  typesInGen,
-  type GameContext,
-  type PokemonFilters,
-  type PoolOptions,
-} from '@/domain';
+import { typeName, typesInGen, type GameContext, type PokemonFilters } from '@/domain';
 
 import { MAX_TYPE_FILTERS, type BuildSearch, type BuildSearchInput } from './search-schema';
 
@@ -21,8 +15,6 @@ export const FILTER_KEYS = [
   'q',
   'types',
   'gens',
-  'dex',
-  'transfers',
   'legendary',
   'mythical',
   'evolved',
@@ -37,8 +29,6 @@ export const CLEAR_FILTERS = {
   q: undefined,
   types: undefined,
   gens: undefined,
-  dex: undefined,
-  transfers: undefined,
   legendary: undefined,
   mythical: undefined,
   evolved: undefined,
@@ -53,21 +43,12 @@ export function applySearchPatch(prev: BuildSearch, patch: SearchPatch): BuildSe
 const flag = (value: 'only' | 'hide' | undefined): boolean | undefined =>
   value === undefined ? undefined : value === 'only';
 
-/** Dex slugs from the URL that belong to the game; `'all'` when none do (or none are set). */
-export function enabledDexes(
-  search: Pick<BuildSearch, 'dex'>,
-  ctx: GameContext,
-): readonly string[] | 'all' {
-  const known = search.dex?.filter((slug) => ctx.game.dexes.some((dex) => dex.slug === slug));
-  return known === undefined || known.length === 0 ? 'all' : known;
-}
-
-/** Search keys whose values depend on the game (its dexes, its types, its generation). */
-type GameScopedKey = 'dex' | 'types' | 'gens';
+/** Search keys whose values depend on the game (its types, its generation). */
+type GameScopedKey = 'types' | 'gens';
 
 /**
- * The dex, type and generation filters narrowed to what `ctx`'s game offers in the filter rail
- * (dex toggles only when it has several dexes, generation chips only past Gen 1). A stale URL,
+ * The type and generation filters narrowed to what `ctx`'s game offers in the filter rail
+ * (generation chips only past Gen 1). A stale URL,
  * e.g. after switching game, can then never filter by values the rail cannot show or undo.
  */
 export function supportedFilters(
@@ -75,17 +56,15 @@ export function supportedFilters(
   ctx: GameContext,
 ): Pick<BuildSearch, GameScopedKey> {
   const { game } = ctx;
-  const dexes = game.dexes.length > 1 ? new Set(game.dexes.map((dex) => dex.slug)) : new Set();
   const types = new Set(typesInGen(ctx.data.typeChart, game.generation));
   const maxGen = game.generation > 1 ? game.generation : 0;
   return {
-    dex: search.dex && nonEmpty(search.dex.filter((slug) => dexes.has(slug))),
     types: search.types && nonEmpty(search.types.filter((type) => types.has(type))),
     gens: search.gens && nonEmpty(search.gens.filter((gen) => gen <= maxGen)),
   };
 }
 
-/** Patch removing the dex, type and generation values the game lacks; `null` when none. */
+/** Patch removing the type and generation values the game lacks; `null` when none. */
 export function unsupportedFiltersPatch(
   search: Pick<BuildSearch, GameScopedKey>,
   ctx: GameContext,
@@ -93,7 +72,7 @@ export function unsupportedFiltersPatch(
   const supported = supportedFilters(search, ctx);
   const patch: SearchPatch = {};
   let changed = false;
-  for (const key of ['dex', 'types', 'gens'] as const) {
+  for (const key of ['types', 'gens'] as const) {
     if ((supported[key]?.length ?? 0) !== (search[key]?.length ?? 0)) {
       Object.assign(patch, { [key]: supported[key] });
       changed = true;
@@ -102,15 +81,8 @@ export function unsupportedFiltersPatch(
   return changed ? patch : null;
 }
 
-export function toPoolOptions(
-  search: Pick<BuildSearch, 'dex' | 'transfers'>,
-  ctx: GameContext,
-): PoolOptions {
-  return { dexes: enabledDexes(search, ctx), includeTransfers: search.transfers };
-}
-
 export function toPokemonFilters(
-  search: Pick<BuildSearch, Exclude<FilterKey, 'dex' | 'transfers'>>,
+  search: Pick<BuildSearch, FilterKey>,
   ctx: GameContext,
 ): PokemonFilters {
   const { types, gens } = supportedFilters({ types: search.types, gens: search.gens }, ctx);
@@ -168,17 +140,6 @@ export function activeFilters(search: BuildSearch, ctx: GameContext): ActiveFilt
   const supported = supportedFilters(search, ctx);
   if (search.q !== undefined)
     chips.push({ id: 'q', label: `“${search.q}”`, remove: { q: undefined } });
-  for (const dex of ctx.game.dexes) {
-    if (!supported.dex?.includes(dex.slug)) continue;
-    chips.push({
-      id: `dex:${dex.slug}`,
-      label: `${dex.name} Dex`,
-      remove: { dex: without(supported.dex, dex.slug) },
-    });
-  }
-  if (!search.transfers) {
-    chips.push({ id: 'transfers', label: 'No transfers', remove: { transfers: undefined } });
-  }
   for (const type of supported.types ?? []) {
     chips.push({
       id: `type:${type}`,

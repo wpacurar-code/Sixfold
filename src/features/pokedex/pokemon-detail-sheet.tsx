@@ -181,7 +181,7 @@ function DetailBody({
         <div className="flex flex-col gap-7 px-6 py-6">
           <SpeciesFlavor speciesId={entry.speciesId} />
           <DetailSection title="Base stats">
-            <BaseStats stats={resolved.stats} name={entry.displayName} />
+            <BaseStats stats={resolved.stats} />
           </DetailSection>
           {abilities.length > 0 && (
             <DetailSection title="Abilities">

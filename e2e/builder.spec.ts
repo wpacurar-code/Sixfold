@@ -113,24 +113,15 @@ test.describe('builder filters', () => {
     await expect(page.getByRole('list', { name: 'Active filters' })).toBeHidden();
   });
 
-  // BUG-2: switching game keeps filters the new game cannot express. From Scarlet & Violet with
-  // Kitakami + Fairy + Gen 9, switching to Red & Blue leaves `dex=["kitakami"]`, `types=["fairy"]`
-  // and `gens=[9]` in the URL: the grid shows "No Pokémon match", the chip reads "kitakami Dex"
-  // (raw slug) and the Fairy/Gen 9 chips have no matching control in the rail.
-  // Suspected: src/features/game-select/game-switcher.tsx (no search reset on switch) and
-  // src/features/pokedex/search-filters.ts (`activeFilters` should ignore/drop dexes, types and
-  // gens that are not in `ctx.game`).
+  // BUG-2: switching from Scarlet & Violet (Fairy + Gen 9) to Red & Blue must drop the filters
+  // Red & Blue cannot express instead of showing "No Pokémon match".
   test('switching game drops filters the new game does not have', async ({ page }) => {
-    await gotoBuild(
-      page,
-      empty.id,
-      '?dex=%5B%22kitakami%22%5D&types=%5B%22fairy%22%5D&gens=%5B9%5D',
-    );
+    await gotoBuild(page, empty.id, '?types=%5B%22fairy%22%5D&gens=%5B9%5D');
     await page.getByRole('button', { name: /^Game: / }).click();
     await page.getByRole('combobox', { name: 'Search games' }).fill('Red & Blue');
     await page.keyboard.press('Enter');
     await expect(page.getByText('Switched to Red & Blue')).toBeVisible();
     await expect(resultCount(page)).toHaveText(/^\d+ Pokémon$/);
-    await expect(page.getByRole('button', { name: /^Remove filter: kitakami/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Remove filter: Fairy/ })).toHaveCount(0);
   });
 });

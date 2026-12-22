@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { FULL_POOL, poolEntries } from '@/domain';
+import { poolEntries } from '@/domain';
 import { fixtureContext, fixturePokemon } from '@/test/fixtures/data';
 
 import { fuzzyScore, pokemonKeywords, rankByQuery, searchPool } from './search';
 
 const ctx = fixtureContext('scarlet-violet');
-const pool = poolEntries(ctx, FULL_POOL);
+const pool = poolEntries(ctx);
 const names = (q: string, limit?: number) =>
   searchPool(pool, q, ctx, limit).map((entry) => entry.slug);
 

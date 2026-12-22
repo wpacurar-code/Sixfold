@@ -14,14 +14,10 @@ export interface PokemonCardData {
   readonly transferOnly: boolean;
 }
 
-/** Resolves what a card shows for `entry` in the game, numbering it from an enabled dex. */
-export function cardData(
-  entry: PokemonEntry,
-  ctx: GameContext,
-  dexes: readonly string[] | 'all',
-): PokemonCardData {
+/** Resolves what a card shows for `entry` in the game. */
+export function cardData(entry: PokemonEntry, ctx: GameContext): PokemonCardData {
   const resolved = resolvePokemon(entry, ctx.game);
-  const { dex, number } = dexNumber(entry, ctx, dexes);
+  const { dex, number } = dexNumber(entry, ctx);
   const regional = poolIndex(ctx.shard).get(entry.id)?.dex ?? {};
   const mainDex = ctx.game.dexes[0]?.slug;
   return {

@@ -3,14 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PokemonEntry } from '@/data/schema';
-import { FULL_POOL, poolEntries, sortPokemon } from '@/domain';
+import { poolEntries, sortPokemon } from '@/domain';
 import { fixtureContext, fixturePokemon } from '@/test/fixtures/data';
 import { renderWithProviders } from '@/test/render';
 
 import { PokemonGrid } from './pokemon-grid';
 
 const ctx = fixtureContext('scarlet-violet');
-const entries = sortPokemon(poolEntries(ctx, FULL_POOL), 'dex', 'asc', ctx);
+const entries = sortPokemon(poolEntries(ctx), 'dex', 'asc', ctx);
 const GRID_WIDTH = 736; // four 168px columns with 12px gaps
 
 /** jsdom has no layout: report a fixed grid width and a tall window so every row renders. */
@@ -56,14 +56,7 @@ function setup(onTeam: ReadonlySet<number> = new Set()) {
   const onAdd = vi.fn<(entry: PokemonEntry) => void>();
   const onOpen = vi.fn<(entry: PokemonEntry) => void>();
   renderWithProviders(
-    <PokemonGrid
-      entries={entries}
-      ctx={ctx}
-      dexes="all"
-      onTeam={onTeam}
-      onAdd={onAdd}
-      onOpen={onOpen}
-    />,
+    <PokemonGrid entries={entries} ctx={ctx} onTeam={onTeam} onAdd={onAdd} onOpen={onOpen} />,
   );
   const grid = screen.getByRole('grid', { name: 'Pokémon' });
   const cells = within(grid).getAllByRole('gridcell');

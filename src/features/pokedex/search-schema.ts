@@ -37,11 +37,8 @@ export const BST_STEP = 10;
 export const MAX_QUERY_LENGTH = 64;
 export const MAX_TYPE_FILTERS = 2;
 
-/** Well above the most dexes any game has (5). */
-const MAX_DEX_FILTERS = 20;
 /** Member uids are UUIDs (36 chars); legacy ids are shorter. */
 const MAX_EDIT_UID_LENGTH = 64;
-const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
 export const BuildSearchSchema = z.object({
   /** Free-text search: name or dex number. */
@@ -50,10 +47,6 @@ export const BuildSearchSchema = z.object({
   types: z.array(TypeSlugSchema).min(1).max(MAX_TYPE_FILTERS).optional().catch(undefined),
   /** Generations the species was introduced in. */
   gens: z.array(z.int().min(1).max(9)).min(1).max(9).optional().catch(undefined),
-  /** Enabled dex slugs; absent means every dex of the game. */
-  dex: z.array(slug.max(64)).min(1).max(MAX_DEX_FILTERS).optional().catch(undefined),
-  /** Include Pokémon obtainable only by transfer. */
-  transfers: z.boolean().default(true).catch(true),
   legendary: z.enum(['only', 'hide']).optional().catch(undefined),
   mythical: z.enum(['only', 'hide']).optional().catch(undefined),
   evolved: z.enum(['final', 'unevolved']).optional().catch(undefined),
@@ -74,7 +67,6 @@ export type BuildSearchInput = z.input<typeof BuildSearchSchema>;
 
 /** Values `stripSearchParams` removes from the URL because they are the defaults. */
 export const BUILD_SEARCH_DEFAULTS = {
-  transfers: true,
   sort: 'dex',
 } as const satisfies Partial<BuildSearch>;
 

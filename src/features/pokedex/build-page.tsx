@@ -41,7 +41,6 @@ import { ResultsToolbar } from './results-toolbar';
 import {
   activeFilters,
   CLEAR_FILTERS,
-  enabledDexes,
   resultsSignature,
   unsupportedFiltersPatch,
   type SearchPatch,
@@ -86,7 +85,7 @@ export function BuildPage({ search, onSearchChange }: BuildPageProps) {
   const { pool, results } = usePokedexResults(deferredSearch, ctx);
   const filters = activeFilters(search, ctx);
 
-  // After a game switch (or from a stale link) the URL may hold dexes, types or generations
+  // After a game switch (or from a stale link) the URL may hold types or generations
   // the game lacks. They are already ignored when filtering; drop them from the URL too.
   useEffect(() => {
     const patch = unsupportedFiltersPatch(search, ctx);
@@ -208,7 +207,6 @@ export function BuildPage({ search, onSearchChange }: BuildPageProps) {
               ref={gridRef}
               entries={results}
               ctx={ctx}
-              dexes={enabledDexes(deferredSearch, ctx)}
               onTeam={onTeam}
               onAdd={add}
               onOpen={openDetails}
@@ -278,7 +276,7 @@ function NoResults({ onClear }: { onClear: (() => void) | undefined }): ReactNod
       description={
         onClear
           ? 'Try removing a filter, or clear them all to see the full Pokédex.'
-          : 'This game has no Pokémon in the selected dexes.'
+          : 'This game has no Pokémon.'
       }
       action={
         onClear && (

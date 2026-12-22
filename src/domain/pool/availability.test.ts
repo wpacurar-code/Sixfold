@@ -2,51 +2,23 @@ import { describe, expect, it } from 'vitest';
 
 import { fixtureContext, fixturePokemon, type FixtureGameSlug } from '@/test/fixtures/data';
 
-import { dexNumber, FULL_POOL, isFullyEvolved, isInPool, poolEntries } from './availability';
+import { dexNumber, isFullyEvolved, isInPool, poolEntries } from './availability';
 
 const sv = fixtureContext('scarlet-violet');
-const slugs = (game: FixtureGameSlug, opts: Parameters<typeof poolEntries>[1]) =>
-  poolEntries(fixtureContext(game), opts).map((p) => p.slug);
+const slugs = (game: FixtureGameSlug) => poolEntries(fixtureContext(game)).map((p) => p.slug);
 
 describe('poolEntries', () => {
-  it('returns the whole pool in shard order', () => {
-    const all = slugs('scarlet-violet', FULL_POOL);
+  it('returns the whole pool, DLC dexes and transfers included, in shard order', () => {
+    const all = slugs('scarlet-violet');
     expect(all).toHaveLength(31);
     expect(all[0]).toBe('sprigatito');
-    expect(all.at(-1)).toBe('raichu-alola');
-  });
-
-  it.each<[readonly string[], boolean, number]>([
-    [['paldea'], false, 22],
-    [['kitakami'], false, 5],
-    [['paldea', 'kitakami'], false, 24],
-    [['paldea', 'kitakami', 'blueberry'], false, 30],
-    [[], true, 1],
-    [[], false, 0],
-  ])('dexes %j, transfers %s → %i entries', (dexes, includeTransfers, count) => {
-    expect(slugs('scarlet-violet', { dexes, includeTransfers })).toHaveLength(count);
-  });
-
-  it('treats transfer-only entries separately from dex toggles', () => {
-    expect(slugs('scarlet-violet', { dexes: 'all', includeTransfers: false })).not.toContain(
-      'raichu-alola',
-    );
-    expect(slugs('sword-shield', { dexes: ['crown-tundra'], includeTransfers: false })).toEqual([
-      'gible',
-      'gabite',
-      'garchomp',
-    ]);
-  });
-
-  it('ignores dex toggles in games without dexes (National)', () => {
-    const national = slugs('national', { dexes: [], includeTransfers: false });
-    expect(national).toContain('garchomp');
-    expect(national).not.toContain('charizard-mega-x');
+    expect(all).toContain('clefable'); // Kitakami (DLC) only
+    expect(all.at(-1)).toBe('raichu-alola'); // transfer only
   });
 
   it('skips pool ids missing from the dataset', () => {
     const ctx = { ...sv, shard: { ...sv.shard, pool: [{ id: 99999, dex: { paldea: 1 } }] } };
-    expect(poolEntries(ctx, FULL_POOL)).toEqual([]);
+    expect(poolEntries(ctx)).toEqual([]);
   });
 });
 
@@ -84,17 +56,6 @@ describe('dexNumber', () => {
     expect(dexNumber(fixturePokemon('gastly'), fixtureContext('sword-shield'))).toEqual({
       dex: 'galar',
       number: 315,
-    });
-  });
-
-  it('honours enabled dexes', () => {
-    expect(dexNumber(fixturePokemon('gengar'), sv, ['kitakami'])).toEqual({
-      dex: 'kitakami',
-      number: 194,
-    });
-    expect(dexNumber(fixturePokemon('garchomp'), sv, ['kitakami'])).toEqual({
-      dex: 'national',
-      number: 445,
     });
   });
 

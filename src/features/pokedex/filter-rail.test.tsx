@@ -126,17 +126,9 @@ describe('FilterRail', () => {
     });
   });
 
-  it('toggles dexes and transfer-only Pokémon', async () => {
-    const { user, currentSearch } = await setup();
-    await user.click(screen.getByRole('button', { name: /Kitakami/ }));
-    await user.click(screen.getByRole('switch', { name: 'Transfer only' }));
-    await waitFor(() => {
-      expect(currentSearch()).toEqual({ dex: ['kitakami'], transfers: false });
-    });
-  });
-
-  it('hides the dex section for a game with a single dex and no transfers', async () => {
-    await setup({}, 'red-blue');
+  it('has no dex (DLC) or transfer-only controls', async () => {
+    await setup();
+    expect(screen.queryByRole('group', { name: 'Pokédex' })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch', { name: 'Transfer only' })).not.toBeInTheDocument();
   });
 

@@ -118,17 +118,19 @@ describe('poolMoves', () => {
 });
 
 describe('cardData', () => {
-  it('numbers from the first enabled dex and labels non-main dexes', () => {
-    const gengar = fixturePokemon('gengar');
-    expect(cardData(gengar, sv, 'all')).toMatchObject({ dexNumber: 249, dexLabel: null });
-    expect(cardData(gengar, sv, ['kitakami'])).toMatchObject({
-      dexNumber: 194,
+  it('numbers from the first dex and labels non-main dexes', () => {
+    expect(cardData(fixturePokemon('gengar'), sv)).toMatchObject({
+      dexNumber: 249,
+      dexLabel: null,
+    });
+    expect(cardData(fixturePokemon('clefable'), sv)).toMatchObject({
+      dexNumber: 100,
       dexLabel: 'Kitakami',
     });
   });
 
   it('marks transfer-only Pokémon and falls back to the national number', () => {
-    const data = cardData(fixturePokemon('raichu-alola'), sv, 'all');
+    const data = cardData(fixturePokemon('raichu-alola'), sv);
     expect(data).toMatchObject({ transferOnly: true, dexNumber: 26, dexLabel: null });
     expect(cardLabel(data, true)).toBe(
       'Alolan Raichu, Electric and Psychic, base stat total 485, transfer only, on your team',
@@ -136,6 +138,6 @@ describe('cardData', () => {
   });
 
   it('resolves typing and stats for the game', () => {
-    expect(cardData(fixturePokemon('clefairy'), rb, 'all').types).toEqual(['normal']);
+    expect(cardData(fixturePokemon('clefairy'), rb).types).toEqual(['normal']);
   });
 });

@@ -6,14 +6,7 @@ import { useMemo, useState, type KeyboardEvent } from 'react';
 
 import { gameContextQuery, gamesQuery } from '@/data/queries';
 import type { Game, PokemonEntry } from '@/data/schema';
-import {
-  createMember,
-  FULL_POOL,
-  isInPool,
-  MAX_TEAM_SIZE,
-  poolEntries,
-  type GameContext,
-} from '@/domain';
+import { createMember, isInPool, MAX_TEAM_SIZE, poolEntries, type GameContext } from '@/domain';
 import { bindTeamActions, useTeam, useTeamHistory, useTeamsList } from '@/features/teams';
 import { cn } from '@/lib/cn';
 import { toast, useTheme } from '@/ui';
@@ -162,7 +155,7 @@ export function PaletteBody({
   const commands = availableCommands(ctx);
   const switchTargets = teamSwitchCommands(ctx);
 
-  const pool = useMemo(() => (gameCtx ? poolEntries(gameCtx, FULL_POOL) : []), [gameCtx]);
+  const pool = useMemo(() => (gameCtx ? poolEntries(gameCtx) : []), [gameCtx]);
   const pokemon = useMemo(
     () => (gameCtx && page === 'root' ? searchPool(pool, query, gameCtx) : []),
     [gameCtx, page, pool, query],
