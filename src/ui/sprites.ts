@@ -23,9 +23,12 @@ export function showdownGifUrl(id: number, shiny = false): string {
   return `${SPRITE_BASE_URL}pokemon/other/showdown${shinySegment(shiny)}/${id}.gif`;
 }
 
-/** Bag item icon, 30×30 PNG, e.g. `itemSpriteUrl('leftovers')`. */
+/**
+ * Bag item icon, 30×30 PNG, e.g. `itemSpriteUrl('leftovers')`. Z-Crystals (`firium-z`…) only
+ * exist with a `--bag` suffix.
+ */
 export function itemSpriteUrl(slug: string): string {
-  return `${SPRITE_BASE_URL}items/${slug}.png`;
+  return `${SPRITE_BASE_URL}items/${slug}${slug.endsWith('ium-z') ? '--bag' : ''}.png`;
 }
 
 /** Fallback order used by `<Sprite>`: best quality first. */
