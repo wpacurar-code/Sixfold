@@ -88,6 +88,50 @@ describe('MemberEditorSheet: gen-aware fields', () => {
   });
 });
 
+describe('MemberEditorSheet: stat views', () => {
+  // A fresh Charmander: level 50, IV 31, EV 0, no nature. Base stats 39/52/43/60/50/65.
+  const charmanderTeam = () =>
+    teamOf('national', [memberOf('charmander', 'national', { uid: 'charmander' })]);
+  const BASE = 'HP 39, Attack 52, Defense 43, Special Attack 60, Special Defense 50, Speed 65';
+  const LEVEL_50 = 'HP 114, Attack 72, Defense 63, Special Attack 80, Special Defense 70, Speed 85';
+  const footerTotal = (dialog: HTMLElement) =>
+    within(dialog).getByText(
+      (_, node) => node?.tagName === 'SPAN' && /^Total \d+$/.test(node.textContent),
+    );
+
+  it('shows base stats in the hero by default and level stats on request', async () => {
+    const { dialog, user } = await openEditor(charmanderTeam(), 'charmander');
+    const view = within(dialog).getByRole('radiogroup', { name: 'Show stats' });
+    expect(within(view).getByRole('radio', { name: 'Base' })).toBeChecked();
+    expect(within(dialog).getByRole('img', { name: `Base stats: ${BASE}` })).toBeInTheDocument();
+    expect(within(dialog).queryByText('Untrained')).not.toBeInTheDocument();
+    expect(footerTotal(dialog)).toHaveTextContent('Total 309');
+
+    await user.click(within(view).getByRole('radio', { name: 'Level 50' }));
+    expect(within(view).getByRole('radio', { name: 'Level 50' })).toBeChecked();
+    expect(
+      within(dialog).getByRole('img', {
+        name: new RegExp(`^Final stats at level 50: ${LEVEL_50}`),
+      }),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('img', { name: /^Base stats/ })).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Untrained')).toBeInTheDocument();
+    expect(footerTotal(dialog)).toHaveTextContent('Total 484');
+  });
+
+  it("labels the stat table's calculated column with the member's level", async () => {
+    const { dialog } = await openEditor(charmanderTeam(), 'charmander');
+    const table = within(dialog).getByRole('table', { name: 'Stats' });
+    expect(within(table).getByRole('columnheader', { name: 'Base' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Level 50' })).toHaveTextContent(
+      'Lv. 50',
+    );
+    expect(within(table).queryByRole('columnheader', { name: 'Final' })).not.toBeInTheDocument();
+    expect(within(table).getByRole('cell', { name: '65' })).toBeInTheDocument();
+    expect(within(table).getByRole('cell', { name: /^Level 50 Speed 85/ })).toBeInTheDocument();
+  });
+});
+
 describe('MemberEditorSheet: EV budget', () => {
   it('clamps an over-budget EV to what the 510 budget leaves and flags it', async () => {
     const { dialog, user } = await openEditor();

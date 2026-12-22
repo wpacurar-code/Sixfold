@@ -35,7 +35,7 @@ import type { EditorFieldProps } from './types';
 
 export interface StatEditorProps extends EditorFieldProps {
   readonly baseStats: StatTuple;
-  /** Final stats including any preview (hovered nature, dragged slider). */
+  /** Final stats at the member's level, including any preview (hovered nature, dragged slider). */
   readonly finalStats: StatTuple;
   readonly natureMarks: NatureMarks;
   /** EVs being dragged but not committed yet; `undefined` when idle. */
@@ -50,8 +50,9 @@ const GRID =
   'grid grid-cols-[4.75rem_2.25rem_3.75rem_4.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[4.75rem_2.25rem_3.75rem_minmax(0,1fr)_4.25rem_3.5rem]';
 
 /**
- * Base / IV / EV / final table. Modern games get EV sliders with a 510 budget meter and presets;
- * Gen 1/2 gets DVs (HP derived) and uncapped stat experience; simplified games only show stats.
+ * Base / IV / EV / stats-at-level table. Modern games get EV sliders with a 510 budget meter and
+ * presets; Gen 1/2 gets DVs (HP derived) and uncapped stat experience; simplified games only show
+ * stats.
  */
 export function StatEditor(props: StatEditorProps) {
   const { ctx } = props;
@@ -98,31 +99,42 @@ function StatName({ stat, marks }: { stat: StatKey; marks: NatureMarks }) {
   );
 }
 
-function ReadOnlyStats({ baseStats, finalStats, natureMarks }: StatEditorProps) {
+const READ_ONLY_GRID = 'grid grid-cols-[4.75rem_2.25rem_minmax(0,1fr)_3.5rem] items-center gap-x-3';
+
+function ReadOnlyStats({ member, baseStats, finalStats, natureMarks }: StatEditorProps) {
   return (
-    <dl className="grid grid-cols-[4.75rem_2.25rem_minmax(0,1fr)_3.5rem] items-center gap-x-3 gap-y-2">
-      {STAT_KEYS.map((stat, i) => (
-        <div key={stat} className="col-span-4 grid grid-cols-subgrid items-center">
-          <dt>
-            <StatName stat={stat} marks={natureMarks} />
-          </dt>
-          <dd className="text-right numeric text-sm text-muted">
-            <span className="sr-only">Base </span>
-            {baseStats[i]}
-          </dd>
-          <dd aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-3">
-            <span
-              className={cn('block h-full origin-left rounded-full', STAT_BG_CLASS[stat])}
-              style={{ transform: `scaleX(${Math.min(1, (baseStats[i] ?? 0) / 255)})` }}
-            />
-          </dd>
-          <dd className="text-right numeric text-base font-semibold text-fg">
-            <span className="sr-only">Final </span>
-            {finalStats[i]}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="flex flex-col gap-2">
+      {/* Visual column headings; each value carries its own screen-reader prefix. */}
+      <div aria-hidden className={cn(READ_ONLY_GRID, 'border-b border-subtle pb-1.5')}>
+        <span className="section-label">Stat</span>
+        <span className="text-right section-label">Base</span>
+        <span />
+        <span className="text-right section-label">Lv. {member.level}</span>
+      </div>
+      <dl className={cn(READ_ONLY_GRID, 'gap-y-2')}>
+        {STAT_KEYS.map((stat, i) => (
+          <div key={stat} className="col-span-4 grid grid-cols-subgrid items-center">
+            <dt>
+              <StatName stat={stat} marks={natureMarks} />
+            </dt>
+            <dd className="text-right numeric text-sm text-muted">
+              <span className="sr-only">Base </span>
+              {baseStats[i]}
+            </dd>
+            <dd aria-hidden className="h-1.5 overflow-hidden rounded-full bg-surface-3">
+              <span
+                className={cn('block h-full origin-left rounded-full', STAT_BG_CLASS[stat])}
+                style={{ transform: `scaleX(${Math.min(1, (baseStats[i] ?? 0) / 255)})` }}
+              />
+            </dd>
+            <dd className="text-right numeric text-base font-semibold text-fg">
+              <span className="sr-only">Level {member.level} </span>
+              {finalStats[i]}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -241,7 +253,8 @@ function TrainableStats({
             <span className="sm:sr-only">{gen12 ? 'Stat exp.' : 'EVs'}</span>
           </span>
           <span role="columnheader" className="text-right section-label">
-            Final
+            <span aria-hidden>Lv. {member.level}</span>
+            <span className="sr-only">Level {member.level}</span>
           </span>
         </div>
         {STAT_KEYS.map((stat, i) => {
@@ -312,7 +325,7 @@ function TrainableStats({
               >
                 <NatureMark effect={natureMarks[stat]} />
                 <span className="sr-only">
-                  Final {name} {finalStats[i]}
+                  Level {member.level} {name} {finalStats[i]}
                 </span>
                 <NumberTicker aria-hidden value={finalStats[i] ?? 0} />
               </span>

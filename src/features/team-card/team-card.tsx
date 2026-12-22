@@ -252,7 +252,10 @@ function MemberPanel({ member }: { member: CardMember }) {
           </dl>
         </div>
 
-        <dl className="grid w-[66px] shrink-0 content-start gap-[2px]" aria-label="Stats">
+        <dl
+          className="grid w-[66px] shrink-0 content-start gap-[2px]"
+          aria-label={`Level ${member.level} stats`}
+        >
           {STAT_KEYS.map((stat, i) => {
             const value = member.stats[i] ?? 0;
             const boosted = member.nature?.plus === stat;
