@@ -1,6 +1,6 @@
 /**
  * End-to-end run of parse → transform → validate → emit over the mini fixture world in
- * `__fixtures__/mini` (a handful of species across Red/Blue, Colosseum, Sun/Moon, Sword/Shield
+ * `__fixtures__/mini` (a handful of species across Red/Blue, Colosseum (hidden), Sun/Moon, Sword/Shield
  * with DLC, Scarlet/Violet with DLC).
  */
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -43,10 +43,9 @@ const poolSlugs = (game: string) =>
   shard(game).pool.map((e) => data.pokemon.pokemon.find((p) => p.id === e.id)?.slug);
 
 describe('games', () => {
-  it('lists base games by order, hides Japanese originals and ends with national', () => {
+  it('lists base games by order, hides Japanese originals and spin-offs, ends with national', () => {
     expect(data.games.games.map((g) => g.slug)).toEqual([
       'red-blue',
-      'colosseum',
       'sun-moon',
       'sword-shield',
       'scarlet-violet',
@@ -69,10 +68,6 @@ describe('games', () => {
       { slug: 'shield', name: 'Shield' },
     ]);
   });
-
-  it('gives Colosseum no dex', () => {
-    expect(data.games.games.find((g) => g.slug === 'colosseum')?.dexes).toEqual([]);
-  });
 });
 
 describe('pools', () => {
@@ -84,10 +79,6 @@ describe('pools', () => {
       { kanto: 26 },
       { kanto: 35 },
     ]);
-  });
-
-  it('uses learnset presence alone without a dex (Colosseum)', () => {
-    expect(shard('colosseum').pool).toEqual([{ id: 25, dex: {} }]);
   });
 
   it('includes regional forms only where they have learnsets', () => {
@@ -243,7 +234,6 @@ describe('moves, items, type chart, text', () => {
       return shard(game).items.map((id) => bySlug.get(id));
     };
     expect(slugsFor('red-blue')).toEqual([]);
-    expect(slugsFor('colosseum')).toEqual(['choice-band', 'leftovers']);
     expect(slugsFor('sun-moon')).toEqual([
       'choice-band',
       'leftovers',

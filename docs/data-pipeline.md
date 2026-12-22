@@ -128,8 +128,8 @@ For a game whose version groups are `base + DLC`:
    rows in the game. If no form of the species has rows (dex species without upstream learnsets,
    e.g. Champions), include the default form with an empty learnset (warning).
 3. `dex` maps every dex slug of the game listing the species to its number. An empty map means the
-   Pokémon is obtainable only by transfer. Colosseum and XD have no dex upstream, so every entry
-   there has an empty map; the UI should treat "no dexes" games specially.
+   Pokémon is obtainable only by transfer. National has no dexes, so every entry there has an
+   empty map; the UI should treat "no dexes" games specially.
 4. Sorted by the first dex (in toggle order) that lists the species, its number in it, then
    national dex and Pokémon id; transfer-only entries come last.
 

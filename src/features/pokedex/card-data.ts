@@ -29,7 +29,7 @@ export function cardData(entry: PokemonEntry, ctx: GameContext): PokemonCardData
       dex === 'national' || dex === mainDex
         ? null
         : (ctx.game.dexes.find((d) => d.slug === dex)?.name ?? null),
-    // Games without regional dexes (National, Colosseum) have no notion of transfer-only.
+    // Games without regional dexes (National) have no notion of transfer-only.
     transferOnly: ctx.game.dexes.length > 0 && Object.keys(regional).length === 0,
   };
 }

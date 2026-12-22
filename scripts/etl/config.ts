@@ -15,7 +15,7 @@ export const CACHE_ROOT = path.join(REPO_ROOT, '.cache', 'pokeapi');
 /** `local_language_id` / `language_id` of English in every PokeAPI `*_names` / `*_prose` table. */
 export const ENGLISH = 9;
 
-/** Shadow moves (Colosseum/XD) live at ids >= 10000 and use the `shadow` type 10002. */
+/** Shadow moves (spin-off only, never emitted) live at ids >= 10000 and use the `shadow` type 10002. */
 export const SHADOW_MOVE_MIN_ID = 10000;
 
 /** Upstream ids of the 18 battle types (1–18); 19 is Stellar, 10001/10002 are unknown/shadow. */

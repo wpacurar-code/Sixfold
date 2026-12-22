@@ -7,7 +7,7 @@
  *   For each such species, include every team-eligible Pokémon introduced by the game
  *   (`introducedOrder <= game.order`) that has learnset rows in the game. When no form of the
  *   species has rows (dex species without upstream learnsets, e.g. Champions), include the
- *   default form with an empty learnset. Colosseum/XD have no dex and rely on learnset
+ *   default form with an empty learnset. Games without a dex rely on learnset
  *   presence alone.
  * National: every team-eligible Pokémon, with the newest available learnset.
  */

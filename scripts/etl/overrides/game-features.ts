@@ -69,8 +69,6 @@ export const GAME_META: Readonly<Record<string, GameMeta>> = {
   crystal: game('Crystal', 'C', '#4fc3e8', GEN2),
   'ruby-sapphire': game('Ruby & Sapphire', 'RS', '#c1272d', GEN3),
   emerald: game('Emerald', 'E', '#2e8b57', GEN3),
-  colosseum: game('Colosseum', 'Colo', '#7b5ea7', GEN3),
-  xd: game('XD: Gale of Darkness', 'XD', '#4b3c8c', GEN3),
   'firered-leafgreen': game('FireRed & LeafGreen', 'FRLG', '#f26722', GEN3),
   'diamond-pearl': game('Diamond & Pearl', 'DP', '#5b7fd6', GEN4),
   platinum: game('Platinum', 'Pt', '#8a8f98', GEN4),
@@ -136,5 +134,13 @@ export const DLC_VERSION_GROUPS: Readonly<Record<string, { parent: string; name:
   'mega-dimension': { parent: 'legends-za', name: 'Mega Dimension' },
 };
 
-/** Japanese-only originals duplicate Red & Blue data and are not offered. */
-export const HIDDEN_VERSION_GROUPS: readonly string[] = ['red-green-japan', 'blue-japan'];
+/**
+ * Not offered: the Japanese-only originals duplicate Red & Blue data, and the Colosseum and
+ * XD: Gale of Darkness spin-offs do not fit the main series.
+ */
+export const HIDDEN_VERSION_GROUPS: readonly string[] = [
+  'red-green-japan',
+  'blue-japan',
+  'colosseum',
+  'xd',
+];
