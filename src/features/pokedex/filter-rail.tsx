@@ -1,6 +1,7 @@
 import { RotateCcwIcon } from 'lucide-react';
-import { useId, useMemo, type ReactNode } from 'react';
+import { memo, useCallback, useId, useMemo, type ReactNode } from 'react';
 
+import type { TypeSlug } from '@/data/schema';
 import { typesInGen, type GameContext } from '@/domain';
 import { cn } from '@/lib/cn';
 import { Button, SectionLabel } from '@/ui';
@@ -50,10 +51,12 @@ const EVOLUTION_OPTIONS = [
   { value: 'final', label: 'Fully evolved' },
 ] as const;
 
+const NONE: readonly never[] = [];
+
 const fromTri = (value: Tri) => (value === 'all' ? undefined : value);
 
 /** Every Pokédex filter, URL-driven. Rendered as a sticky rail on desktop and in a sheet below. */
-export function FilterRail({
+export const FilterRail = memo(function FilterRail({
   search,
   ctx,
   onSearchChange,
@@ -67,6 +70,40 @@ export function FilterRail({
   const types = useMemo(() => typesInGen(ctx.data.typeChart, game.generation), [ctx, game]);
   const moves = useMemo(() => poolMoves(ctx), [ctx]);
   const filterCount = activeFilters(search, ctx).length;
+
+  // Stable handlers, so that only the control that changed renders.
+  const toggleTypeFilter = useCallback(
+    (type: TypeSlug) => {
+      onSearchChange({ types: nonEmpty(toggleType(search.types, type)) });
+    },
+    [onSearchChange, search.types],
+  );
+  const toggleGeneration = useCallback(
+    (gen: number) => {
+      onSearchChange({ gens: nonEmpty(toggleNumber(search.gens, gen)) });
+    },
+    [onSearchChange, search.gens],
+  );
+  const set = useMemo(
+    () => ({
+      legendary: (value: Tri) => {
+        onSearchChange({ legendary: fromTri(value) });
+      },
+      mythical: (value: Tri) => {
+        onSearchChange({ mythical: fromTri(value) });
+      },
+      evolved: (value: Evolution) => {
+        onSearchChange({ evolved: value === 'all' ? undefined : value });
+      },
+      minBst: (minBst: number | undefined) => {
+        onSearchChange({ minBst });
+      },
+      move: (move: number | undefined) => {
+        onSearchChange({ move });
+      },
+    }),
+    [onSearchChange],
+  );
 
   return (
     <div className={cn('flex flex-col gap-6', className)}>
@@ -93,10 +130,8 @@ export function FilterRail({
           <TypeChips
             labelledBy={labelId}
             types={types}
-            selected={search.types ?? []}
-            onToggle={(type) => {
-              onSearchChange({ types: nonEmpty(toggleType(search.types, type)) });
-            }}
+            selected={search.types ?? NONE}
+            onToggle={toggleTypeFilter}
           />
         )}
       </FilterSection>
@@ -107,10 +142,8 @@ export function FilterRail({
             <GenerationChips
               labelledBy={labelId}
               maxGeneration={game.generation}
-              selected={search.gens ?? []}
-              onToggle={(gen) => {
-                onSearchChange({ gens: nonEmpty(toggleNumber(search.gens, gen)) });
-              }}
+              selected={search.gens ?? NONE}
+              onToggle={toggleGeneration}
             />
           )}
         </FilterSection>
@@ -122,9 +155,7 @@ export function FilterRail({
             label="Legendary"
             value={search.legendary ?? 'all'}
             options={TRI_OPTIONS}
-            onChange={(value) => {
-              onSearchChange({ legendary: fromTri(value) });
-            }}
+            onChange={set.legendary}
           />
         )}
       </FilterSection>
@@ -135,9 +166,7 @@ export function FilterRail({
             label="Mythical"
             value={search.mythical ?? 'all'}
             options={TRI_OPTIONS}
-            onChange={(value) => {
-              onSearchChange({ mythical: fromTri(value) });
-            }}
+            onChange={set.mythical}
           />
         )}
       </FilterSection>
@@ -148,22 +177,13 @@ export function FilterRail({
             label="Evolution"
             value={search.evolved ?? 'all'}
             options={EVOLUTION_OPTIONS}
-            onChange={(value) => {
-              onSearchChange({ evolved: value === 'all' ? undefined : value });
-            }}
+            onChange={set.evolved}
           />
         )}
       </FilterSection>
 
       <FilterSection label="Base stat total">
-        {() => (
-          <MinBstSlider
-            value={search.minBst}
-            onCommit={(minBst) => {
-              onSearchChange({ minBst });
-            }}
-          />
-        )}
+        {() => <MinBstSlider value={search.minBst} onCommit={set.minBst} />}
       </FilterSection>
 
       <section className="flex flex-col gap-2">
@@ -175,11 +195,9 @@ export function FilterRail({
           moves={moves}
           game={game}
           value={search.move}
-          onChange={(move) => {
-            onSearchChange({ move });
-          }}
+          onChange={set.move}
         />
       </section>
     </div>
   );
-}
+});

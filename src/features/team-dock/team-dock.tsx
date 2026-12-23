@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import { DockPanel } from './dock-panel';
 import { MobileDock } from './mobile-dock';
 import { DESKTOP_QUERY, useMediaQuery } from './use-media-query';
@@ -9,9 +11,9 @@ import { DESKTOP_QUERY, useMediaQuery } from './use-media-query';
  *
  * Reads the team via `useCurrentTeam()` and opens the member editor by setting the `edit`
  * search param of `/teams/$teamId/build` to the member uid. Empty slots focus the element with
- * id `pokedex-search`.
+ * id `pokedex-search`. Memoised: filtering the Pokédex never re-renders the team.
  */
-export function TeamDock() {
+export const TeamDock = memo(function TeamDock() {
   const desktop = useMediaQuery(DESKTOP_QUERY, true);
   return desktop ? <DockPanel className="h-full" /> : <MobileDock />;
-}
+});

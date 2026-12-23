@@ -185,7 +185,7 @@ export function activeFilters(search: BuildSearch, ctx: GameContext): ActiveFilt
   return chips;
 }
 
-/** Changes whenever the result set's membership or order changes; keys the results crossfade. */
+/** Changes whenever the result set's membership or order changes; brings their top back into view. */
 export function resultsSignature(search: BuildSearch): string {
   return JSON.stringify([...FILTER_KEYS.map((key) => search[key]), search.sort, search.dir]);
 }

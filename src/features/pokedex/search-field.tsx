@@ -1,5 +1,5 @@
 import { SearchIcon, XIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 
 import { cn } from '@/lib/cn';
 import { Input } from '@/ui';
@@ -26,7 +26,11 @@ export interface SearchFieldProps {
  * Name or number search. Typing updates local state immediately and the URL after a short
  * pause; a URL change from elsewhere (Clear all, back/forward) replaces the text.
  */
-export function SearchField({ value, onCommit, className }: SearchFieldProps) {
+export const SearchField = memo(function SearchField({
+  value,
+  onCommit,
+  className,
+}: SearchFieldProps) {
   const [text, setText] = useState(value ?? '');
   // The last value this field wrote, and the last URL value seen: a URL change that is not our
   // own commit came from elsewhere and replaces the text (React's "adjust state on prop change").
@@ -92,4 +96,4 @@ export function SearchField({ value, onCommit, className }: SearchFieldProps) {
       )}
     </div>
   );
-}
+});
