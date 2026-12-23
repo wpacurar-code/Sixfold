@@ -51,6 +51,8 @@ export function Sprite({ pokemonId, alt, size, shiny = false, className, ...prop
       alt={alt}
       width={size}
       height={size}
+      // The base `height: auto` ignores the attribute, and every load would lay out the page again.
+      style={{ width: size, height: size }}
       loading="lazy"
       decoding="async"
       crossOrigin="anonymous"

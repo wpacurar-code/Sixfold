@@ -1,6 +1,9 @@
-/** The individual controls of the filter rail. Each is URL-agnostic: value in, change out. */
+/**
+ * The individual controls of the filter rail. Each is URL-agnostic: value in, change out, and
+ * memoised, so that using one never renders the others.
+ */
 import { XIcon } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { memo, useId, useState, type ReactNode } from 'react';
 
 import type { Game, Move, TypeSlug } from '@/data/schema';
 import { resolveMove } from '@/domain';
@@ -41,10 +44,11 @@ export function FilterSection({
   );
 }
 
+// No colour transitions: they would repaint the rail for several frames on every click.
 const chipBase =
-  'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border text-xs font-medium transition-colors duration-120 ease-standard';
+  'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-sm border text-xs font-medium';
 
-export function TypeChips({
+export const TypeChips = memo(function TypeChips({
   types,
   selected,
   onToggle,
@@ -82,9 +86,9 @@ export function TypeChips({
       })}
     </div>
   );
-}
+});
 
-export function GenerationChips({
+export const GenerationChips = memo(function GenerationChips({
   maxGeneration,
   selected,
   onToggle,
@@ -122,19 +126,21 @@ export function GenerationChips({
       })}
     </div>
   );
-}
+});
 
-export function ChoiceFilter<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
+interface ChoiceFilterProps<T extends string> {
   label: string;
   value: T;
   options: readonly SegmentedOption<T>[];
   onChange: (value: T) => void;
-}) {
+}
+
+export const ChoiceFilter = memo(function ChoiceFilter<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: ChoiceFilterProps<T>) {
   return (
     <SegmentedControl
       aria-label={label}
@@ -145,10 +151,10 @@ export function ChoiceFilter<T extends string>({
       className="flex w-full [&>*]:flex-auto [&>*]:px-2 [&>*]:whitespace-nowrap"
     />
   );
-}
+}) as <T extends string>(props: ChoiceFilterProps<T>) => ReactNode;
 
 /** Minimum BST. Dragging updates locally; the URL changes once, on release. */
-export function MinBstSlider({
+export const MinBstSlider = memo(function MinBstSlider({
   value,
   onCommit,
 }: {
@@ -179,9 +185,9 @@ export function MinBstSlider({
       />
     </div>
   );
-}
+});
 
-export function MoveFilter({
+export const MoveFilter = memo(function MoveFilter({
   id,
   moves,
   game,
@@ -231,4 +237,4 @@ export function MoveFilter({
       )}
     </div>
   );
-}
+});

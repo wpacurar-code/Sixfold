@@ -1,12 +1,11 @@
 import { ArrowDownWideNarrowIcon, ArrowUpNarrowWideIcon, XIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { memo, useCallback, type ReactNode } from 'react';
 
-import type { SortKey } from '@/domain';
+import type { SortDir, SortKey } from '@/domain';
 import { cn } from '@/lib/cn';
 import {
   Button,
   IconButton,
-  NumberTicker,
   Select,
   SelectContent,
   SelectItem,
@@ -50,23 +49,31 @@ export function ResultsToolbar({
   filterButton,
   className,
 }: ResultsToolbarProps) {
+  const commitQuery = useCallback(
+    (q: string | undefined) => {
+      onSearchChange({ q }, { replace: true });
+    },
+    [onSearchChange],
+  );
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       <div className="flex flex-wrap items-center gap-2">
         <SearchField
           value={search.q}
-          onCommit={(q) => {
-            onSearchChange({ q }, { replace: true });
-          }}
+          onCommit={commitQuery}
           className="order-first basis-full sm:flex-1 sm:basis-auto"
         />
         {filterButton}
-        <SortControl search={search} onSearchChange={onSearchChange} />
+        <SortControl
+          sort={search.sort}
+          dir={effectiveSortDir(search)}
+          onSearchChange={onSearchChange}
+        />
       </div>
       <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-2">
         <p className="flex items-baseline gap-1.5 text-sm">
           <span aria-hidden className="flex items-baseline gap-1.5">
-            <NumberTicker value={count} className="text-md font-semibold text-fg" />
+            <span className="numeric text-md font-semibold text-fg">{count}</span>
             <span className="text-muted">
               Pokémon
               {count !== total && <span className="text-faint"> of {total}</span>}
@@ -110,16 +117,16 @@ export function ResultsToolbar({
   );
 }
 
-function SortControl({
-  search,
+const SortControl = memo(function SortControl({
+  sort,
+  dir,
   onSearchChange,
-}: Pick<ResultsToolbarProps, 'search' | 'onSearchChange'>) {
-  const dir = effectiveSortDir(search);
+}: Pick<ResultsToolbarProps, 'onSearchChange'> & { sort: SortKey; dir: SortDir }) {
   const next = dir === 'asc' ? 'desc' : 'asc';
   return (
     <div className="ml-auto flex items-center gap-1 sm:ml-0">
       <Select
-        value={search.sort}
+        value={sort}
         onValueChange={(value) => {
           // A new sort starts in its natural direction (strongest first for stats).
           if (isSortKey(value)) onSearchChange({ sort: value, dir: undefined });
@@ -146,4 +153,4 @@ function SortControl({
       />
     </div>
   );
-}
+});

@@ -1,9 +1,8 @@
 import { PanelLeftCloseIcon, SearchXIcon, SlidersHorizontalIcon } from 'lucide-react';
-import { animate, useReducedMotion } from 'motion/react';
 import {
   useCallback,
-  useDeferredValue,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -22,8 +21,6 @@ import { cn } from '@/lib/cn';
 import {
   Badge,
   Button,
-  duration,
-  easing,
   EmptyState,
   IconButton,
   Sheet,
@@ -80,9 +77,7 @@ function topBarBottom(): number {
  */
 export function BuildPage({ search, onSearchChange }: BuildPageProps) {
   const { ctx } = useCurrentTeam();
-  // Filtering 1,000+ Pokémon must never block typing: results render from a deferred search.
-  const deferredSearch = useDeferredValue(search);
-  const { pool, results } = usePokedexResults(deferredSearch, ctx);
+  const { pool, results } = usePokedexResults(search, ctx);
   const filters = activeFilters(search, ctx);
 
   // After a game switch (or from a stale link) the URL may hold types or generations
@@ -124,7 +119,22 @@ export function BuildPage({ search, onSearchChange }: BuildPageProps) {
     return Math.max(topBarBottom(), toolbarSticky ? toolbar.getBoundingClientRect().bottom : 0);
   }, []);
 
-  useResultsTransition(resultsRef, resultsSignature(deferredSearch), getStickyInset);
+  useScrollToResults(resultsRef, resultsSignature(search), getStickyInset);
+
+  // Stable, so that the memoised rail only renders when the search changes.
+  const hideRailButton = useMemo(
+    () => (
+      <IconButton
+        label="Hide filters"
+        icon={<PanelLeftCloseIcon />}
+        size="sm"
+        onClick={() => {
+          setRailOpen(false);
+        }}
+      />
+    ),
+    [],
+  );
 
   const filterCount = filters.length;
   const filtersButton = (
@@ -165,16 +175,7 @@ export function BuildPage({ search, onSearchChange }: BuildPageProps) {
             search={search}
             ctx={ctx}
             onSearchChange={onSearchChange}
-            headerAction={
-              <IconButton
-                label="Hide filters"
-                icon={<PanelLeftCloseIcon />}
-                size="sm"
-                onClick={() => {
-                  setRailOpen(false);
-                }}
-              />
-            }
+            headerAction={hideRailButton}
           />
         </aside>
       )}
@@ -197,11 +198,7 @@ export function BuildPage({ search, onSearchChange }: BuildPageProps) {
             filterButton={filtersButton}
           />
         </div>
-        <div
-          ref={resultsRef}
-          aria-busy={deferredSearch !== search}
-          className="transition-opacity duration-120 aria-busy:opacity-70"
-        >
+        <div ref={resultsRef}>
           {results.length > 0 ? (
             <PokemonGrid
               ref={gridRef}
@@ -290,16 +287,12 @@ function NoResults({ onClear }: { onClear: (() => void) | undefined }): ReactNod
   );
 }
 
-/**
- * When the result set changes: fade the new results in (skipped for reduced motion) and, if the
- * user had scrolled past the top of the results, bring it back into view.
- */
-function useResultsTransition(
+/** When the results change while the user is scrolled past their top, bring it back into view. */
+function useScrollToResults(
   ref: RefObject<HTMLDivElement | null>,
   signature: string,
   getStickyInset: () => number,
 ) {
-  const reduceMotion = useReducedMotion();
   const previous = useRef(signature);
   useEffect(() => {
     const element = ref.current;
@@ -307,14 +300,5 @@ function useResultsTransition(
     previous.current = signature;
     const top = element.getBoundingClientRect().top - getStickyInset();
     if (top < 0) window.scrollTo({ top: window.scrollY + top });
-    if (reduceMotion) return;
-    const controls = animate(
-      element,
-      { opacity: [0.25, 1] },
-      { duration: duration.base, ease: easing },
-    );
-    return () => {
-      controls.stop();
-    };
-  }, [ref, signature, getStickyInset, reduceMotion]);
+  }, [ref, signature, getStickyInset]);
 }

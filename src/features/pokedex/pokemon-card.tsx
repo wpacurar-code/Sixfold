@@ -3,7 +3,7 @@ import { memo } from 'react';
 
 import type { PokemonEntry, TypeSlug } from '@/data/schema';
 import { cn } from '@/lib/cn';
-import { formatDexNumber, IconButton, SectionLabel, Sprite, TypeBadge } from '@/ui';
+import { Button, formatDexNumber, SectionLabel, Sprite, TypeBadge } from '@/ui';
 
 import { cardLabel, type PokemonCardData } from './card-data';
 
@@ -35,6 +35,7 @@ export const PokemonCard = memo(function PokemonCard({
   onAdd,
 }: PokemonCardProps) {
   const { entry, types, bst } = data;
+  const addLabel = `Add ${entry.displayName} to team`;
   const primary = types[0];
   return (
     <div
@@ -45,7 +46,7 @@ export const PokemonCard = memo(function PokemonCard({
       data-active={active}
       style={{ height: CARD_HEIGHT }}
       className={cn(
-        'group/card relative rounded-lg border border-subtle bg-surface shadow-raised',
+        'group/card relative rounded-lg border border-subtle bg-surface shadow-raised contain-layout',
         'transition-[translate,box-shadow,border-color] duration-200 ease-standard',
         'hover:-translate-y-0.5 hover:border-strong hover:shadow-overlay',
         'group-focus-visible/grid:data-[active=true]:-translate-y-0.5 group-focus-visible/grid:data-[active=true]:outline-2 group-focus-visible/grid:data-[active=true]:outline-offset-2 group-focus-visible/grid:data-[active=true]:outline-focus',
@@ -99,17 +100,20 @@ export const PokemonCard = memo(function PokemonCard({
         </div>
         <BstMeter value={bst} type={primary} />
       </div>
-      <IconButton
-        label={`Add ${entry.displayName} to team`}
-        icon={<PlusIcon />}
+      {/* A native tooltip: a floating one per card is a large part of the cost of a new result. */}
+      <Button
+        aria-label={addLabel}
+        title={addLabel}
         variant="primary"
-        size="sm"
+        size="icon"
         tabIndex={-1}
         onClick={() => {
           onAdd(entry);
         }}
-        className="absolute top-[88px] right-3 z-10 rounded-full opacity-0 shadow-overlay transition-[opacity,translate] duration-120 group-hover/card:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-      />
+        className="absolute top-[88px] right-3 z-10 size-8 rounded-full opacity-0 shadow-overlay transition-[opacity,translate] duration-120 group-hover/card:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+      >
+        <PlusIcon />
+      </Button>
     </div>
   );
 });

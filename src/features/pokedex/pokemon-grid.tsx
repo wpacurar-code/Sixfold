@@ -1,9 +1,9 @@
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import {
   useCallback,
+  useEffect,
   useId,
   useImperativeHandle,
-  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -49,7 +49,8 @@ export interface PokemonGridProps {
   readonly className?: string;
 }
 
-const OVERSCAN_ROWS = 3;
+/** Rows kept ready beyond the window: few for fresh results, more once the user scrolls. */
+const OVERSCAN_ROWS = { fresh: 1, scrolled: 3 } as const;
 const noInset = () => 0;
 
 /** Scrolls the window the minimum needed to show `row` between the sticky bars and the bottom. */
@@ -106,13 +107,15 @@ export function PokemonGrid({
 
   useImperativeHandle(ref, () => ({ focus: () => gridRef.current?.focus() }), []);
 
-  const cards = useMemo(() => entries.map((e) => cardData(e, ctx)), [entries, ctx]);
-
+  const [scrolledEntries, setScrolledEntries] = useState<typeof entries | null>(null);
   const virtualizer = useWindowVirtualizer({
     count: rows,
     estimateSize: () => ROW_HEIGHT,
-    overscan: OVERSCAN_ROWS,
+    overscan: scrolledEntries === entries ? OVERSCAN_ROWS.scrolled : OVERSCAN_ROWS.fresh,
     scrollMargin: offsetTop,
+    onChange: ({ isScrolling }) => {
+      if (isScrolling) setScrolledEntries(entries);
+    },
   });
   const virtualRows = virtualizer.getVirtualItems();
   const activeRow = rowOf(activeIndex, columns);
@@ -159,13 +162,18 @@ export function PokemonGrid({
     setActiveIndex(firstVisibleRow * columns);
   };
 
+  // Stable across results, so that a card still showing the same Pokémon skips rendering.
+  const latestEntries = useRef(entries);
+  useEffect(() => {
+    latestEntries.current = entries;
+  }, [entries]);
   const openCard = useCallback(
     (entry: PokemonEntry) => {
-      const index = entries.indexOf(entry);
-      if (index !== -1) setActiveIndex(index);
+      const index = latestEntries.current.indexOf(entry);
+      if (index !== -1) setActive({ entries: latestEntries.current, index });
       onOpen(entry);
     },
-    [entries, onOpen, setActiveIndex],
+    [onOpen],
   );
 
   return (
@@ -195,7 +203,7 @@ export function PokemonGrid({
               key={virtualRow.key}
               role="row"
               aria-rowindex={virtualRow.index + 1}
-              className="absolute inset-x-0 top-0 grid"
+              className="absolute inset-x-0 top-0 grid contain-layout"
               style={{
                 height: CARD_HEIGHT,
                 gap: GRID_GAP,
@@ -203,16 +211,17 @@ export function PokemonGrid({
                 transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
               }}
             >
-              {cards.slice(start, end).map((data, offset) => {
+              {entries.slice(start, end).map((entry, offset) => {
                 const index = start + offset;
                 return (
                   <PokemonCard
-                    key={data.entry.id}
+                    // By position: new results update the cards in place instead of rebuilding them.
+                    key={offset}
                     id={cellId(index)}
                     colIndex={offset + 1}
-                    data={data}
+                    data={cardData(entry, ctx)}
                     active={index === activeIndex}
-                    onTeam={onTeam.has(data.entry.id)}
+                    onTeam={onTeam.has(entry.id)}
                     onAdd={onAdd}
                     onOpen={openCard}
                   />

@@ -14,25 +14,25 @@ export interface PokedexResults {
 }
 
 /**
- * Pool → filter → sort, each step memoised on its own inputs so that, say, changing the sort
- * never re-filters. Search arrays keep their identity across navigations (structural sharing),
- * so they are safe memo dependencies.
+ * Pool → sort → filter, each step memoised on its own inputs. Filtering keeps the order, so
+ * changing a filter never sorts again. Search arrays keep their identity across navigations
+ * (structural sharing), so they are safe memo dependencies.
  */
 export function usePokedexResults(search: BuildSearch, ctx: GameContext): PokedexResults {
   const { q, types, gens, legendary, mythical, evolved, minBst, move, sort } = search;
   const dir = effectiveSortDir(search);
 
   const pool = useMemo(() => poolEntries(ctx), [ctx]);
-  const filtered = useMemo(
+  const sorted = useMemo(() => sortPokemon(pool, sort, dir, ctx), [pool, sort, dir, ctx]);
+  const results = useMemo(
     () =>
       filterPokemon(
-        pool,
+        sorted,
         toPokemonFilters({ q, types, gens, legendary, mythical, evolved, minBst, move }, ctx),
         ctx,
       ),
-    [pool, ctx, q, types, gens, legendary, mythical, evolved, minBst, move],
+    [sorted, ctx, q, types, gens, legendary, mythical, evolved, minBst, move],
   );
-  const results = useMemo(() => sortPokemon(filtered, sort, dir, ctx), [filtered, sort, dir, ctx]);
 
   return { pool, results };
 }
