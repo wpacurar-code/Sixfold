@@ -44,11 +44,10 @@ const TRI_OPTIONS = [
   { value: 'hide', label: 'Hide' },
 ] as const;
 
-type Evolution = 'all' | 'final' | 'unevolved';
+type Evolution = 'all' | 'final';
 const EVOLUTION_OPTIONS = [
   { value: 'all', label: 'All' },
   { value: 'final', label: 'Fully evolved' },
-  { value: 'unevolved', label: 'Can evolve' },
 ] as const;
 
 const fromTri = (value: Tri) => (value === 'all' ? undefined : value);

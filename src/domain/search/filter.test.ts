@@ -84,7 +84,6 @@ describe('filterPokemon', () => {
 
   it('filters by fully evolved and learnable moves', () => {
     expect(filtered({ types: ['dragon'], fullyEvolved: true })).toEqual(['garchomp']);
-    expect(filtered({ types: ['dragon'], fullyEvolved: false })).toEqual(['gible', 'gabite']);
     expect(filtered({ learnsMove: fixtureMove('dragon-claw').id })).toEqual([
       'gible',
       'gabite',

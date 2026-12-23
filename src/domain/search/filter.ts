@@ -15,7 +15,7 @@ export interface PokemonFilters {
   readonly legendary?: boolean;
   /** `true` = only mythicals, `false` = exclude them. */
   readonly mythical?: boolean;
-  /** `true` = only fully evolved, `false` = only not fully evolved. */
+  /** Only fully evolved Pokémon. */
   readonly fullyEvolved?: boolean;
   readonly minBst?: number;
   /** Only Pokémon that can learn this move id in the game. */
@@ -68,7 +68,7 @@ export function filterPokemon(
       if (!types.every((t) => own.includes(t))) return false;
     }
     if (minBst !== undefined && baseStatTotal(resolvedStats(entry, ctx)) < minBst) return false;
-    if (fullyEvolved !== undefined && isFullyEvolved(entry, ctx) !== fullyEvolved) return false;
+    if (fullyEvolved && !isFullyEvolved(entry, ctx)) return false;
     if (learnsMove !== undefined && !learnableMoveIds(entry.id, ctx).has(learnsMove)) return false;
     return true;
   });

@@ -50,7 +50,7 @@ describe('BuildSearchSchema', () => {
     ['dex', ['Not A Slug']],
     ['legendary', 'yes'],
     ['mythical', true],
-    ['evolved', 'mega'],
+    ['evolved', 'unevolved'],
     ['minBst', 5],
     ['minBst', 721],
     ['minBst', '500'],

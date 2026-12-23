@@ -49,7 +49,7 @@ export const BuildSearchSchema = z.object({
   gens: z.array(z.int().min(1).max(9)).min(1).max(9).optional().catch(undefined),
   legendary: z.enum(['only', 'hide']).optional().catch(undefined),
   mythical: z.enum(['only', 'hide']).optional().catch(undefined),
-  evolved: z.enum(['final', 'unevolved']).optional().catch(undefined),
+  evolved: z.literal('final').optional().catch(undefined),
   minBst: z.int().min(BST_STEP).max(MAX_BST).optional().catch(undefined),
   /** Learns this move id. */
   move: z.int().positive().optional().catch(undefined),

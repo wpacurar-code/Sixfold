@@ -94,7 +94,7 @@ export function toPokemonFilters(
     ...(gens === undefined ? {} : { generations: gens }),
     ...(legendary === undefined ? {} : { legendary }),
     ...(mythical === undefined ? {} : { mythical }),
-    ...(search.evolved === undefined ? {} : { fullyEvolved: search.evolved === 'final' }),
+    ...(search.evolved === undefined ? {} : { fullyEvolved: true }),
     ...(search.minBst === undefined ? {} : { minBst: search.minBst }),
     ...(search.move === undefined ? {} : { learnsMove: search.move }),
   };
@@ -171,7 +171,7 @@ export function activeFilters(search: BuildSearch, ctx: GameContext): ActiveFilt
   if (search.evolved !== undefined) {
     chips.push({
       id: 'evolved',
-      label: search.evolved === 'final' ? 'Fully evolved' : 'Not fully evolved',
+      label: 'Fully evolved',
       remove: { evolved: undefined },
     });
   }

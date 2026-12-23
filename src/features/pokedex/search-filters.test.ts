@@ -29,7 +29,7 @@ describe('toPokemonFilters', () => {
       gens: [4],
       legendary: 'hide',
       mythical: 'only',
-      evolved: 'unevolved',
+      evolved: 'final',
       minBst: 400,
       move: 89,
     });
@@ -39,7 +39,7 @@ describe('toPokemonFilters', () => {
       generations: [4],
       legendary: false,
       mythical: true,
-      fullyEvolved: false,
+      fullyEvolved: true,
       minBst: 400,
       learnsMove: 89,
     });
