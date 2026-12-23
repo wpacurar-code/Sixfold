@@ -67,6 +67,9 @@ export function SegmentedControl<T extends string>({
           {option.value === value && (
             <motion.span
               layoutId={indicatorId}
+              // Measure only when the selection changes: Motion works in page coordinates, so in a
+              // sticky container any other render would animate the page's scroll.
+              layoutDependency={value}
               transition={layoutSpring}
               aria-hidden
               className="absolute inset-0 rounded-[8px] border border-subtle bg-surface shadow-raised"

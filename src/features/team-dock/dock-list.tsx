@@ -110,6 +110,9 @@ export function DockList({ members, ctx, actions, onNavigate }: DockListProps) {
   const full = members.length >= MAX_TEAM_SIZE;
   const empties = Math.max(0, MAX_TEAM_SIZE - members.length);
   const layout = dragging ? false : 'position';
+  // Measure only when the slots change: Motion works in page coordinates, so in this sticky
+  // panel any other render would animate the page's scroll.
+  const order = ids.join();
 
   return (
     <DndContext
@@ -138,6 +141,7 @@ export function DockList({ members, ctx, actions, onNavigate }: DockListProps) {
                 <motion.li
                   key={member.uid}
                   layout={layout}
+                  layoutDependency={order}
                   transition={layoutSpring}
                   exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
                 >
@@ -180,7 +184,12 @@ export function DockList({ members, ctx, actions, onNavigate }: DockListProps) {
             {Array.from({ length: empties }, (_, i) => {
               const index = members.length + i;
               return (
-                <motion.li key={`empty-${String(index)}`} layout={layout} transition={layoutSpring}>
+                <motion.li
+                  key={`empty-${String(index)}`}
+                  layout={layout}
+                  layoutDependency={order}
+                  transition={layoutSpring}
+                >
                   <EmptySlot index={index} onAdd={navigateThen(actions.focusSearch)} />
                 </motion.li>
               );
