@@ -33,6 +33,8 @@ export function TeamNav({ teamId, className }: { teamId: string; className?: str
                   {isActive && (
                     <motion.span
                       layoutId={indicatorId}
+                      // Measure only when the view changes, never the page's scroll (see SegmentedControl).
+                      layoutDependency={to}
                       transition={layoutSpring}
                       aria-hidden
                       className="absolute inset-0 rounded-[8px] border border-subtle bg-surface shadow-raised"
