@@ -15,7 +15,6 @@
  *
  * The dialogs are also exported as controlled components for direct use.
  */
-export { copyShowdownText } from './copy';
 export { planImport, roomFor, type ImportMode, type ImportPlan } from './merge';
 export { ShowdownExportDialog, type ShowdownExportDialogProps } from './showdown-export-dialog';
 export { ShowdownImportDialog, type ShowdownImportDialogProps } from './showdown-import-dialog';

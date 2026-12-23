@@ -41,7 +41,7 @@ export function AnalysisPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ShowdownMenu team={team} ctx={ctx} />
+          <ShowdownMenu team={team} />
           <Button
             variant="outline"
             size="sm"

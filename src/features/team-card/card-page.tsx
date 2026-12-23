@@ -68,7 +68,7 @@ export function CardPage() {
             <Link2Icon aria-hidden />
             Copy link
           </Button>
-          <ShowdownMenu team={team} ctx={ctx} size="md" />
+          <ShowdownMenu team={team} size="md" />
         </div>
       </div>
 

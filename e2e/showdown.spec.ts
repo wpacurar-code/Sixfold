@@ -70,6 +70,7 @@ const exportDialog = (page: Page) => page.getByRole('dialog', { name: 'Export to
 
 async function openShowdownMenu(page: Page, item: 'Import from text…' | 'Export as text…') {
   await page.getByRole('button', { name: 'Showdown' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Import from text…', 'Export as text…']);
   await page.getByRole('menuitem', { name: item }).click();
 }
 
