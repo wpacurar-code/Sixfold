@@ -84,7 +84,7 @@ export function SharedTeamPage({ team }: SharedTeamPageProps) {
       </div>
 
       <div className="flex justify-center rounded-xl border border-subtle bg-surface-2 p-3 sm:p-6 lg:p-10">
-        <ScaledCard className="drop-shadow-[0_24px_48px_oklch(0_0_0/0.35)]">
+        <ScaledCard className="drop-shadow-[0_24px_48px_oklch(0_0_0/0.14)] dark:drop-shadow-[0_24px_48px_oklch(0_0_0/0.35)]">
           <TeamCard ref={cardRef} team={team} ctx={ctx} shareHint={hint} />
         </ScaledCard>
       </div>

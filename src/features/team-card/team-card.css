@@ -1,8 +1,7 @@
 /*
  * Team card surfaces that utilities can't express cleanly: layered gradients, the holographic
- * sheen and the artwork glow. Every colour comes from a token (the card is always rendered in
- * the dark theme via `data-theme="dark"` on its root); the game accent arrives as
- * `--card-accent` from the game data.
+ * sheen and the artwork glow. Every colour comes from a token, so the card follows the
+ * app's theme; the game accent arrives as `--card-accent` from the game data.
  */
 
 .team-card {
@@ -10,6 +9,8 @@
   --sheen-x: 50%;
   --sheen-y: 30%;
   --sheen-angle: 210deg;
+  --panel-shadow: oklch(0.2 0.01 260 / 0.2);
+  --artwork-shadow: oklch(0.2 0.01 260 / 0.28);
   background-color: var(--bg);
   background-image:
     radial-gradient(
@@ -26,6 +27,11 @@
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--card-accent) 55%, transparent),
     inset 0 1px 0 0 color-mix(in oklab, var(--text) 10%, transparent);
+}
+
+[data-theme='dark'] .team-card {
+  --panel-shadow: oklch(0 0 0 / 0.6);
+  --artwork-shadow: oklch(0 0 0 / 0.5);
 }
 
 /* Instrument grid: hairlines every 24px, fading out towards the bottom-right. */
@@ -87,11 +93,11 @@
   );
   box-shadow:
     inset 0 1px 0 0 color-mix(in oklab, var(--text) 7%, transparent),
-    0 12px 28px -14px oklch(0 0 0 / 0.6);
+    0 12px 28px -14px var(--panel-shadow);
 }
 
 .team-card__artwork {
-  filter: drop-shadow(0 10px 12px oklch(0 0 0 / 0.5));
+  filter: drop-shadow(0 10px 12px var(--artwork-shadow));
 }
 
 /* Stellar tera has no type colour: a small prism instead. */

@@ -1,5 +1,5 @@
 /**
- * The team card: a 1200×630 always-dark artefact of the whole team, with PNG export.
+ * The team card: a 1200×630 artefact of the whole team in the app's theme, with PNG export.
  *
  * - `TeamCard` – props `{ team: SharedTeam; ctx: GameContext; shareHint?; interactive?; ref? }`.
  *   Renders at native size; wrap in `ScaledCard` to fit the viewport.

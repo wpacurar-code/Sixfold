@@ -38,8 +38,8 @@ export interface TeamCardProps {
 const STAT_SCALE_FLOOR = 1;
 
 /**
- * The team card: a fixed 1200×630 artefact (the Open Graph size), always dark, rendered at
- * native size. Scale it with `<ScaledCard>`; export it with `renderCardPng`.
+ * The team card: a fixed 1200×630 artefact (the Open Graph size) in the app's theme, rendered
+ * at native size. Scale it with `<ScaledCard>`; export it with `renderCardPng`.
  */
 export function TeamCard({
   team,
@@ -83,7 +83,6 @@ export function TeamCard({
   return (
     <article
       ref={setRefs}
-      data-theme="dark"
       aria-label={`${team.name}: team card`}
       onPointerMove={interactive && !reduceMotion ? trackSheen : undefined}
       style={{ width: CARD_WIDTH, height: CARD_HEIGHT, ['--card-accent' as string]: game.accent }}

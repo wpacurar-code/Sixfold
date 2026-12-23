@@ -34,6 +34,19 @@ test.describe('team card', () => {
     await expect(page.getByText('Saved card-export-sixfold.png')).toBeVisible();
   });
 
+  test('the card follows the light and dark theme', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(`/teams/${cardTeam.id}/card`);
+    const card = page.getByRole('article', { name: 'Card Export: team card' });
+    const pageColor = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await expect(card).toHaveCSS('background-color', await pageColor());
+    const light = await pageColor();
+
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    await expect.poll(pageColor).not.toBe(light);
+    await expect(card).toHaveCSS('background-color', await pageColor());
+  });
+
   test('Copy link puts the share URL on the clipboard', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(`/teams/${cardTeam.id}/card`);
