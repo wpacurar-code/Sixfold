@@ -119,6 +119,20 @@ describe('MemberEditorSheet: stat views', () => {
     expect(footerTotal(dialog)).toHaveTextContent('Total 484');
   });
 
+  it('heads the hero with the BST only, never the level, in either view', async () => {
+    const { dialog, user } = await openEditor(charmanderTeam(), 'charmander');
+    const header = () =>
+      within(dialog).getByText(
+        (_, node) =>
+          node?.tagName === 'SPAN' &&
+          node.textContent.includes('BST') &&
+          node.children.length === 1,
+      );
+    expect(header()).toHaveTextContent(/^BST 309$/);
+    await user.click(within(dialog).getByRole('radio', { name: 'Level 50' }));
+    expect(header()).toHaveTextContent(/^BST 309$/);
+  });
+
   it("labels the stat table's calculated column with the member's level", async () => {
     const { dialog } = await openEditor(charmanderTeam(), 'charmander');
     const table = within(dialog).getByRole('table', { name: 'Stats' });

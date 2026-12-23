@@ -264,9 +264,6 @@ function StatPanel({
           {battling.id === entry.id ? 'Stats' : `${battling.displayName} stats`}
         </span>
         <span className="text-xs text-muted">
-          Lv. <span className="numeric text-fg">{level}</span>
-          <span aria-hidden> · </span>
-          <span className="sr-only">, </span>
           BST <span className="numeric text-fg">{bst}</span>
         </span>
       </div>
