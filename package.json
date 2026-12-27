@@ -24,8 +24,7 @@
     "size": "size-limit",
     "data:build": "node scripts/etl/index.ts",
     "data:validate": "node scripts/etl/validate.ts",
-    "data:verify": "node scripts/etl/index.ts && git diff --exit-code -- public/data",
-    "prepare": "husky"
+    "data:verify": "node scripts/etl/index.ts && git diff --exit-code -- public/data"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -54,8 +53,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@commitlint/cli": "^21.3.0",
-    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.66.1",
     "@size-limit/file": "^14.3.0",
@@ -81,9 +78,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "fast-check": "^4.11.0",
     "globals": "^17.15.0",
-    "husky": "^9.1.7",
     "jsdom": "^31.3.0",
-    "lint-staged": "^17.7.0",
     "msw": "^3.0.11",
     "papaparse": "^5.7.2",
     "prettier": "^3.10.3",

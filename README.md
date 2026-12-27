@@ -104,7 +104,6 @@ More detail in [docs/architecture.md](docs/architecture.md),
   scans.
 - Bundle budgets enforced with `size-limit`. GitHub Actions CI runs on pushes to `main`
   and on pull requests.
-- Conventional Commits, enforced by commitlint and Husky with lint-staged.
 
 ## License
 
