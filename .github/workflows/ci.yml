@@ -13,7 +13,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Actions are pinned to full commit SHAs (tags are mutable); Dependabot keeps them current.
+# Actions are pinned to full commit SHAs (tags are mutable).
 # Checkouts don't persist the token, so dependency scripts can't read it from .git/config.
 jobs:
   verify:
