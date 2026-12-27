@@ -2,7 +2,7 @@
  * Content-Security-Policy and security headers, end to end.
  *
  * The preview server sends no security headers, so every document response gets the production
- * header set from `public/_headers` (the `/*` rule) added via `page.route`: the header CSP then
+ * header set from `vercel.json` (the `/(.*)` rule) added via `page.route`: the header CSP then
  * applies on top of the `<meta>` CSP in index.html, exactly as on a real host. Each test walks a
  * part of the app and fails on any `securitypolicyviolation` event or console error.
  *
@@ -23,16 +23,14 @@ import {
   test as base,
 } from './fixtures';
 
-/** Headers of the `/*` rule in public/_headers. */
+/** Headers of the `/(.*)` rule in vercel.json. */
 function productionHeaders(): Record<string, string> {
-  const file = readFileSync(path.join(import.meta.dirname, '..', 'public', '_headers'), 'utf8');
-  const block = /^\/\*\r?\n((?:[ \t]+\S.*\r?\n?)+)/m.exec(file)?.[1] ?? '';
-  const headers: Record<string, string> = {};
-  for (const line of block.split('\n')) {
-    const match = /^\s+([\w-]+):\s*(.+?)\s*$/.exec(line);
-    if (match?.[1] && match[2]) headers[match[1].toLowerCase()] = match[2];
-  }
-  return headers;
+  const file = readFileSync(path.join(import.meta.dirname, '..', 'vercel.json'), 'utf8');
+  const { headers } = JSON.parse(file) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const rule = headers.find(({ source }) => source === '/(.*)');
+  return Object.fromEntries(rule?.headers.map((h) => [h.key.toLowerCase(), h.value]) ?? []);
 }
 
 const HEADERS = productionHeaders();

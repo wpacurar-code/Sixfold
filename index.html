@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <!--
-      Content-Security-Policy. Keep in sync with public/_headers and vercel.json, which add
-      frame-ancestors (ignored in a meta tag); `node scripts/csp-hash.ts` checks all three.
+      Content-Security-Policy. Keep in sync with vercel.json, which adds frame-ancestors
+      (ignored in a meta tag); `node scripts/csp-hash.ts` checks both.
       The sha256 covers the inline theme script below, byte for byte: after editing that script,
       run `node scripts/csp-hash.ts --write`. See docs/security/headers.md.
     -->

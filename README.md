@@ -8,9 +8,9 @@ worth sharing.
 
 ## Features
 
-- **Every main-series game, plus National Dex.** Covers 26 games, from Red & Blue to Legends: Z-A
-  and Pokémon Champions. Each game shows only its own Pokémon: regional dexes and DLC dexes can be
-  toggled on and off, and Pokémon that can only be transferred in are flagged.
+- **Every main-series game, plus National Dex.** Covers 23 games, from Red & Blue to Legends: Z-A
+  and Pokémon Champions. Each game shows only its own Pokémon, DLC included, and Pokémon that can
+  only be transferred in are flagged.
 - **Rules from the right generation.** Typings change over time (Clefairy is Normal type before
   Gen 6), and so do the type chart (Gen 1's Ghost/Psychic bug), move stats, stat formulas
   (Gen 1/2 DVs and stat experience) and which mechanics exist (abilities, natures, held items,
@@ -106,11 +106,6 @@ More detail in [docs/architecture.md](docs/architecture.md),
   and on pull requests.
 - Conventional Commits, enforced by commitlint and Husky with lint-staged.
 
-## Security
-
-See [SECURITY.md](SECURITY.md) to report a vulnerability. The Content-Security-Policy, deployment
-headers and the latest audit are in [docs/security/](docs/security/).
-
 ## License
 
 The Sixfold source code is released under the [MIT License](LICENSE). Pokémon data, names and
@@ -118,7 +113,7 @@ images are not covered by it: see Credits.
 
 ## Credits
 
-Data from [PokéAPI](https://pokeapi.co/) (BSD-3-Clause). Sprites are loaded from the
+Data from [PokéAPI](https://pokeapi.co/) ([BSD-3-Clause](public/pokeapi-license.txt)). Sprites are loaded from the
 [PokeAPI sprites repository](https://github.com/PokeAPI/sprites); the images are © The Pokémon
 Company.
 

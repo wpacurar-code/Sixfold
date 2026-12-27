@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   checkCsp,
   CSP_FILES,
-  headersFilePolicy,
   inlineScripts,
   metaPolicy,
   parsePolicy,
@@ -17,8 +16,8 @@ import {
   writeHash,
 } from '../csp-hash.ts';
 
-describe('Content-Security-Policy (index.html, public/_headers, vercel.json)', () => {
-  it('allows exactly the inline script hashes, and the three policies agree', () => {
+describe('Content-Security-Policy (index.html, vercel.json)', () => {
+  it('allows exactly the inline script hashes, and both policies agree', () => {
     const { expected, problems } = checkCsp();
     expect(expected).toHaveLength(1);
     // On failure, each problem carries a fix hint (`node scripts/csp-hash.ts --write`).
@@ -50,9 +49,6 @@ describe('csp-hash helpers', () => {
 
   it('reads the policy from each format', () => {
     expect(metaPolicy(html('', "default-src 'self'"))).toBe("default-src 'self'");
-    expect(headersFilePolicy("/*\n  Content-Security-Policy: default-src 'none'\n")).toBe(
-      "default-src 'none'",
-    );
     expect(
       vercelPolicy(
         JSON.stringify({
@@ -73,9 +69,7 @@ describe('csp-hash helpers', () => {
       dir = mkdtempSync(path.join(tmpdir(), 'csp-hash-'));
       const policy = `default-src 'self'; script-src 'self' ${hash}`;
       const full = `${policy}${headerExtra}; upgrade-insecure-requests`;
-      mkdirSync(path.join(dir, 'public'));
       writeFileSync(path.join(dir, CSP_FILES.html), html(script, policy));
-      writeFileSync(path.join(dir, CSP_FILES.headers), `/*\n  Content-Security-Policy: ${full}\n`);
       writeFileSync(
         path.join(dir, CSP_FILES.vercel),
         JSON.stringify({
@@ -90,7 +84,7 @@ describe('csp-hash helpers', () => {
     it('fails with a fix hint when the inline script changes, and --write repairs it', () => {
       const root = fixture('changed();', sha256Source('original();'));
       const { problems } = checkCsp(root);
-      expect(problems).toHaveLength(3);
+      expect(problems).toHaveLength(2);
       expect(problems[0]).toContain('node scripts/csp-hash.ts --write');
 
       expect(writeHash(root).sort()).toEqual(Object.values(CSP_FILES).sort());

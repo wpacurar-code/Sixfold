@@ -1,6 +1,9 @@
 # dependencies
 node_modules/
 
+# Vercel CLI
+.vercel/
+
 # build output (dist/, dist-ssr/, dist-e2e/, …)
 dist*/
 *.tsbuildinfo

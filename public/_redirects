@@ -1,8 +1,0 @@
-# SPA fallback for Netlify: unknown paths render the app (static files still take precedence).
-# Cloudflare Pages falls back to index.html on its own and ignores this rule.
-# Missing hashed files (an old chunk after a deploy) must 404 rather than fall back to index.html,
-# which the `_headers` caching rules would mark immutable for a year. These only apply when no
-# file exists at the path.
-/assets/*  /404.html  404
-/data/*    /404.html  404
-/*  /index.html  200

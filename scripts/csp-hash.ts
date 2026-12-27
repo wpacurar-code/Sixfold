@@ -1,16 +1,14 @@
 /**
  * Content-Security-Policy consistency check.
  *
- * The CSP lives in three places: the `<meta http-equiv>` in `index.html` (every host, including
- * GitHub Pages) and the response headers in `public/_headers` (Netlify, Cloudflare Pages) and
- * `vercel.json` (Vercel). The meta policy is the source of truth; the header policies must equal
- * it plus the header-only directives (`frame-ancestors`, which browsers ignore in a meta tag, and
+ * The CSP lives in two places: the `<meta http-equiv>` in `index.html` and the response headers in
+ * `vercel.json`. The meta policy is the source of truth; the header policy must equal it plus the header-only directives (`frame-ancestors`, which browsers ignore in a meta tag, and
  * `upgrade-insecure-requests`). `script-src` must allow exactly the sha256 of each inline script
  * in `index.html`, byte for byte.
  *
  * Usage:
- *   node scripts/csp-hash.ts          print the inline-script hash and check all three files
- *   node scripts/csp-hash.ts --write  replace the old hash with the current one in all three files
+ *   node scripts/csp-hash.ts          print the inline-script hash and check both files
+ *   node scripts/csp-hash.ts --write  replace the old hash with the current one in both files
  *
  * `scripts/__tests__/csp-hash.test.ts` runs the same check in CI.
  */
@@ -23,7 +21,6 @@ export const ROOT = path.join(import.meta.dirname, '..');
 
 export const CSP_FILES = {
   html: 'index.html',
-  headers: 'public/_headers',
   vercel: 'vercel.json',
 } as const;
 
@@ -51,11 +48,6 @@ const CSP_META_TAG = /<meta\b[^>]*http-equiv\s*=\s*["']Content-Security-Policy["
 export function metaPolicy(html: string): string | undefined {
   const tag = CSP_META_TAG.exec(html)?.[0];
   return tag ? /\bcontent\s*=\s*"([^"]*)"/i.exec(tag)?.[1] : undefined;
-}
-
-/** The CSP of the `/*` rule in a Netlify / Cloudflare Pages `_headers` file. */
-export function headersFilePolicy(text: string): string | undefined {
-  return /^[ \t]+Content-Security-Policy:[ \t]*(.+?)[ \t]*$/im.exec(text)?.[1];
 }
 
 interface VercelConfig {
@@ -94,7 +86,7 @@ export interface CspReport {
 }
 
 const FIX_HINT =
-  'Run `node scripts/csp-hash.ts --write` to update the hash in all three files ' +
+  'Run `node scripts/csp-hash.ts --write` to update the hash in both files ' +
   '(see docs/security/headers.md).';
 
 export function checkCsp(root: string = ROOT): CspReport {
@@ -106,7 +98,6 @@ export function checkCsp(root: string = ROOT): CspReport {
   const meta = metaPolicy(html);
   const policies: [string, string | undefined][] = [
     [`${CSP_FILES.html} <meta>`, meta],
-    [CSP_FILES.headers, headersFilePolicy(read(CSP_FILES.headers))],
     [CSP_FILES.vercel, vercelPolicy(read(CSP_FILES.vercel))],
   ];
 
@@ -159,7 +150,7 @@ export function checkCsp(root: string = ROOT): CspReport {
   return { expected, problems };
 }
 
-/** Replace every `'sha256-…'` source in the three files with the current inline-script hash. */
+/** Replace every `'sha256-…'` source in both files with the current inline-script hash. */
 export function writeHash(root: string = ROOT): string[] {
   const { expected } = checkCsp(root);
   if (expected.length !== 1) {
@@ -193,6 +184,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error(problems.map((p) => `✗ ${p}`).join('\n'));
     process.exitCode = 1;
   } else {
-    console.log('✓ index.html, public/_headers and vercel.json agree.');
+    console.log('✓ index.html and vercel.json agree.');
   }
 }
