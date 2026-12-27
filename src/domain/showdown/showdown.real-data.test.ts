@@ -4,7 +4,6 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { offensiveCoverage } from '@/domain/analysis/offense';
 import type { GameContext } from '@/domain/context';
 import { createMember, normalizeMemberForGame } from '@/domain/team/factory';
 import { validateMember } from '@/domain/team/validate';
@@ -50,15 +49,11 @@ describe('parseShowdown on the committed data', () => {
     });
   });
 
-  it('keeps the Hidden Power type for analysis and export (Sun & Moon)', () => {
+  it('keeps the Hidden Power type on export (Sun & Moon)', () => {
     const text = 'Magnezone\nAbility: Magnet Pull\n- Thunderbolt\n- Hidden Power [Fire]';
     const [member] = parseShowdown(text, sunMoon).members;
     expect(member?.ivs).toEqual([31, 30, 31, 30, 31, 30]);
     const team = member ? [{ ...member, uid: 'm0' }] : [];
-    const steel = offensiveCoverage(team, sunMoon).cells.find((c) => c.defender === 'steel');
-    expect(steel?.by).toEqual([
-      { memberUid: 'm0', moveId: realMoveId(sunMoon.data, 'hidden-power') },
-    ]);
     expect(serializeShowdown(team, sunMoon.data, sunMoon)).toContain('- Hidden Power [Fire]');
   });
 

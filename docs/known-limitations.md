@@ -61,17 +61,16 @@ HOME), so modelling it means loading other games' learnsets and encoding those r
 graph: when the move is learnable in an earlier game connected to this one, look it up in that
 game's shard (already lazily loadable) and report the source game instead of an error.
 
-## Hidden Power's type is analysed but not yet shown in move lists
+## Hidden Power's type is not yet shown in move lists
 
-**Behaviour.** Coverage analysis and Showdown export use the type from the member's IVs
-(`resolveMemberMove`, `hiddenPowerType`), but the editor's move slots and pickers still show
-Hidden Power with its base Normal type.
+**Behaviour.** Showdown export uses the type from the member's IVs (`hiddenPowerType`), but the
+editor's move slots and pickers still show Hidden Power with its base Normal type.
 
 **Why.** Those components resolve moves with `resolveMove`, which knows the game but not the
 member.
 
-**Possible fix.** Use `resolveMemberMove(move, member, ctx)` from `@/domain` in the member
-editor, the team dock and the team card wherever a member's move is displayed.
+**Possible fix.** Resolve Hidden Power with `hiddenPowerType(member.ivs, …)` in the member editor,
+the team dock and the team card wherever a member's move is displayed.
 
 ## Gen 1/2 values are normalised only where a game object is passed
 

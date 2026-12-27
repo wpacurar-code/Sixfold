@@ -1,8 +1,17 @@
 import { useMemo } from 'react';
 
+import type { TypeSlug } from '@/data/schema';
 import { offensiveCoverage, type GameContext, type TeamMember } from '@/domain';
 import { cn } from '@/lib/cn';
-import { Popover, PopoverContent, PopoverTrigger, Sprite, typeLabel, TypeDot } from '@/ui';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Sprite,
+  TypeBadge,
+  typeLabel,
+  TypeDot,
+} from '@/ui';
 
 import { formatMultiplier } from './format';
 import { battlerOf, memberName } from './model';
@@ -14,16 +23,15 @@ export interface CoverageGridProps {
 }
 
 interface Provider {
-  readonly key: string;
-  readonly member: TeamMember;
-  readonly memberName: string;
-  readonly moveName: string;
+  readonly uid: string;
+  readonly name: string;
+  readonly types: readonly TypeSlug[];
   readonly spriteId: number;
 }
 
 const MAX_FACES = 3;
 
-/** Best multiplier the team's damaging moves reach against each single type. */
+/** Best multiplier the team's own types reach against each single type. */
 export function CoverageGrid({ members, ctx }: CoverageGridProps) {
   const coverage = useMemo(() => offensiveCoverage(members, ctx), [members, ctx]);
   const byUid = new Map(members.map((m) => [m.uid, m]));
@@ -33,31 +41,27 @@ export function CoverageGrid({ members, ctx }: CoverageGridProps) {
     <Panel
       label="Offense"
       title="Coverage"
-      description={`${covered} of ${coverage.cells.length} types hit super-effectively. Select a tile for the moves.`}
+      description={`${covered} of ${coverage.cells.length} types hit super-effectively. Select a tile to see who covers it.`}
     >
       <ul className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
         {coverage.cells.map((cell) => {
           const providers = cell.by.flatMap((source): Provider[] => {
             const member = byUid.get(source.memberUid);
-            const move = ctx.data.moves.get(source.moveId);
-            if (!member || !move) return [];
+            if (!member) return [];
             return [
               {
-                key: `${member.uid}-${move.id}`,
-                member,
-                memberName: memberName(member, ctx),
-                moveName: move.name,
+                uid: member.uid,
+                name: memberName(member, ctx),
+                types: source.types,
                 spriteId: battlerOf(member, ctx)?.id ?? member.pokemonId,
               },
             ];
           });
-          const faces = [...new Map(providers.map((p) => [p.member.uid, p])).values()];
-          const isCovered = cell.best >= 2;
+          const isCovered = providers.length > 0;
           const label = typeLabel(cell.defender);
-          const summary =
-            cell.best === 0
-              ? `${label}: no damaging move connects`
-              : `${label}: best ${cell.best}× from ${providers.length} move${providers.length === 1 ? '' : 's'}`;
+          const summary = isCovered
+            ? `${label}: best ${cell.best}× from ${providers.length} Pokémon`
+            : `${label}: best ${cell.best}×, not covered`;
           return (
             <li key={cell.defender}>
               <Popover>
@@ -87,9 +91,9 @@ export function CoverageGrid({ members, ctx }: CoverageGridProps) {
                         {cell.best === 0 ? '—' : formatMultiplier(cell.best) || '1×'}
                       </span>
                       <span aria-hidden className="flex -space-x-2">
-                        {faces.slice(0, MAX_FACES).map((p) => (
+                        {providers.slice(0, MAX_FACES).map((p) => (
                           <Sprite
-                            key={p.member.uid}
+                            key={p.uid}
                             pokemonId={p.spriteId}
                             alt=""
                             size={22}
@@ -108,25 +112,22 @@ export function CoverageGrid({ members, ctx }: CoverageGridProps) {
                       {cell.best === 0 ? 'no damage' : `${cell.best}×`}
                     </span>
                   </p>
-                  {providers.length === 0 ? (
-                    <p className="mt-2 text-sm text-muted">
-                      {members.some((m) => m.moves.some((id) => id !== null))
-                        ? 'None of the team’s damaging moves connect.'
-                        : 'Add moves to see coverage.'}
-                    </p>
-                  ) : (
+                  {isCovered ? (
                     <ul className="mt-2 grid gap-1">
                       {providers.map((p) => (
-                        <li key={p.key} className="flex items-center gap-2 text-sm">
+                        <li key={p.uid} className="flex items-center gap-2 text-sm">
                           <Sprite pokemonId={p.spriteId} alt="" size={24} />
-                          <span className="truncate text-fg">{p.memberName}</span>
-                          <span className="ml-auto truncate text-muted">{p.moveName}</span>
+                          <span className="truncate text-fg">{p.name}</span>
+                          <span className="ml-auto flex shrink-0 gap-1">
+                            {p.types.map((type) => (
+                              <TypeBadge key={type} type={type} size="sm" />
+                            ))}
+                          </span>
                         </li>
                       ))}
                     </ul>
-                  )}
-                  {!isCovered && (
-                    <p className="mt-2 border-t border-subtle pt-2 text-xs text-warning">
+                  ) : (
+                    <p className="mt-2 text-sm text-warning">
                       Nothing on the team hits {label} super-effectively.
                     </p>
                   )}

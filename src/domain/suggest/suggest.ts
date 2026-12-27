@@ -1,7 +1,7 @@
 import type { PokemonEntry, TypeSlug } from '@/data/schema';
 import { defensiveProfile, type DefensiveRow } from '@/domain/analysis/defense';
 import { defenseMultiplier } from '@/domain/analysis/matchups';
-import { damagingMoves, offensiveCoverage } from '@/domain/analysis/offense';
+import { offensiveCoverage } from '@/domain/analysis/offense';
 import type { GameContext } from '@/domain/context';
 import { baseStatTotal, resolvePokemon, type ResolvedPokemon } from '@/domain/game/resolve';
 import { isFullyEvolved, poolEntries } from '@/domain/pool/availability';
@@ -36,7 +36,7 @@ const WEIGHT = {
   resist: 2,
   /** Per member weak to the type, when the candidate is weak too. */
   alsoWeak: -1.5,
-  /** Per uncovered type the candidate's STAB hits super-effectively. */
+  /** Per uncovered type the candidate's own types hit super-effectively. */
   covers: 2,
   fullyEvolved: 1,
   /** BST bonus: (BST − 300) / 100, clamped to [0, 3]. */
@@ -89,7 +89,7 @@ function coverageContributions(
   const gen = ctx.game.generation;
   return uncovered
     .filter((defender) =>
-      candidate.types.some((stab) => matchup(typeChart, gen, stab, defender) >= 2),
+      candidate.types.some((type) => matchup(typeChart, gen, type, defender) >= 2),
     )
     .map((defender) => ({
       score: WEIGHT.covers,
@@ -110,7 +110,7 @@ function statContribution(candidate: ResolvedPokemon, ctx: GameContext): Contrib
 /**
  * Ranks candidates by how well they patch the team's weaknesses (resisting or being immune to
  * types several members are weak to, weighted by that number; using the candidate's first
- * ability) and coverage gaps (the candidate's own types as a STAB proxy), with a small bonus for
+ * ability) and coverage gaps (by the candidate's own types), with a small bonus for
  * fully evolved / higher BST. Species already on the team are skipped. Deterministic: ties break
  * by pokemon id. Each suggestion carries at most three reasons, strongest first.
  */
@@ -123,9 +123,7 @@ export function suggest(
     members.flatMap((m) => ctx.data.pokemon.get(m.pokemonId)?.speciesId ?? []),
   );
   const threats = pressure(defensiveProfile(members, ctx).rows);
-  // Coverage gaps only mean something once the team has attacks.
-  const hasAttacks = damagingMoves(members, ctx).length > 0;
-  const uncovered = hasAttacks ? offensiveCoverage(members, ctx).uncovered : [];
+  const uncovered = members.length > 0 ? offensiveCoverage(members, ctx).uncovered : [];
   const candidates = (opts.candidates ?? poolEntries(ctx)).filter(
     (entry) =>
       !entry.battleOnly &&

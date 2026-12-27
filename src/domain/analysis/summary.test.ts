@@ -9,8 +9,7 @@ import { roleOf, teamSummary, type Role } from './summary';
 const sv = fixtureContext('scarlet-violet');
 const national = fixtureContext('national');
 
-const attacker = (uid: string, moveSlugs: string[]) =>
-  memberOf('dondozo', 'national', { uid, moveSlugs });
+const squad = (slugs: string[]) => slugs.map((uid) => memberOf(uid, 'national', { uid }));
 
 describe('roleOf', () => {
   it.each<[string, StatTuple, Role]>([
@@ -60,12 +59,11 @@ describe('teamSummary', () => {
     expect(teamSummary([ghost], sv).insights).toEqual([]);
   });
 
-  it('flags slow, weak and attack-less teams', () => {
+  it('flags slow and weak teams', () => {
     const slow = ['dondozo', 'garganacl', 'snorlax'].map((slug) =>
       memberOf(slug, 'scarlet-violet', { uid: slug, moveSlugs: [] }),
     );
     const texts = teamSummary(slow, sv).insights.map((i) => i.text);
-    expect(texts).toContain('No damaging moves yet');
     expect(texts).toContain('Team speed is low (avg base 33)');
     const weak = ['pichu', 'sprigatito'].map((slug) =>
       memberOf(slug, 'scarlet-violet', { uid: slug }),
@@ -76,10 +74,13 @@ describe('teamSummary', () => {
   });
 
   it('praises fast teams, full coverage and the absence of shared weaknesses', () => {
-    const members = [
-      attacker('a', ['close-combat', 'earthquake', 'ice-beam', 'shadow-ball']),
-      attacker('b', ['surf', 'sludge-bomb', 'thunderbolt', 'air-slash']),
-    ];
+    const members = squad([
+      'tauros-paldea-combat-breed',
+      'garchomp',
+      'gengar',
+      'rotom-wash',
+      'charizard',
+    ]);
     const texts = teamSummary(members, national).insights.map((i) => i.text);
     expect(texts).toContain('Every type is hit super-effectively');
     expect(texts).toContain('No shared weaknesses');
@@ -93,17 +94,16 @@ describe('teamSummary', () => {
 
   it.each<[string[], string]>([
     [
-      ['close-combat', 'earthquake', 'ice-beam', 'shadow-ball', 'thunderbolt', 'sludge-bomb'],
+      ['tauros-paldea-combat-breed', 'garchomp', 'gengar', 'rotom-wash'],
       'Nothing hits Fighting or Bug super-effectively',
     ],
     [
-      ['close-combat', 'earthquake', 'ice-beam', 'shadow-ball', 'thunderbolt'],
-      'Nothing hits Fighting, Bug or Fairy super-effectively',
+      ['tauros-paldea-combat-breed', 'garchomp', 'rotom-wash', 'charizard'],
+      'Nothing hits Psychic, Ghost or Fairy super-effectively',
     ],
-    [['earthquake'], 'Nothing hits Normal, Water and 11 more types super-effectively'],
-  ])('lists uncovered types for %j', (moveSlugs, text) => {
-    const members = [attacker('a', moveSlugs.slice(0, 4)), attacker('b', moveSlugs.slice(4))];
-    expect(teamSummary(members, national).insights.map((i) => i.text)).toContain(text);
+    [['garchomp'], 'Nothing hits Normal, Water and 10 more types super-effectively'],
+  ])('lists uncovered types for %j', (slugs, text) => {
+    expect(teamSummary(squad(slugs), national).insights.map((i) => i.text)).toContain(text);
   });
 
   it('warns about unresisted types and caps insights at six, most severe first', () => {
@@ -117,7 +117,7 @@ describe('teamSummary', () => {
       '4 members are weak to Ghost',
       '4 members are weak to Dark',
       '3 members are weak to Psychic',
-      'No damaging moves yet',
+      'Nothing hits Normal, Fire and 10 more types super-effectively',
     ]);
     const tones = insights.map((i) => i.tone);
     expect(tones).toEqual(

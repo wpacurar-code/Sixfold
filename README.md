@@ -28,7 +28,7 @@ worth sharing.
 - **Analysis.**
   - A weakness heatmap that accounts for abilities (Levitate, Flash Fire, Thick Fat, Wonder
     Guard…).
-  - Offensive coverage, a team stat profile and speed tiers.
+  - Offensive coverage from the team's types, a stat profile and speed tiers.
   - Suggestions that explain why each Pokémon would fill a gap.
 - **Team card.** A 1200×630 card you can download as a PNG, plus Pokémon Showdown import/export
   and compressed share links (`/share?t=v1.…`) that need no backend.
@@ -37,13 +37,9 @@ worth sharing.
 
 ## Screenshots
 
-| Build                                   | Member editor                             |
-| --------------------------------------- | ----------------------------------------- |
-| ![Pokédex and team dock](docs/screenshots/build.png) | ![Member editor](docs/screenshots/editor.png) |
-
-| Analysis                                       | Home                                 |
-| ---------------------------------------------- | ------------------------------------ |
-| ![Team analysis](docs/screenshots/analysis.png) | ![Saved teams](docs/screenshots/home.png) |
+| Build | Analysis |
+| --- | --- |
+| ![Pokédex and team dock](docs/screenshots/build.png) | ![Team analysis](docs/screenshots/analysis.png) |
 
 ## Quick start
 

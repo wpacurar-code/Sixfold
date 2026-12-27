@@ -8,7 +8,6 @@ import {
   defensiveProfile,
   MAX_TEAM_SIZE,
   offensiveCoverage,
-  damagingMoves,
   resolveMove,
   resolvePokemon,
   typeName,
@@ -72,7 +71,7 @@ const MAX_DOCK_INSIGHTS = 2;
 /**
  * A compact, at-most-two-line live summary for the dock header, most severe first:
  * - the worst shared weakness ("3 weak to Ground"), else "No shared weaknesses";
- * - offensive gaps ("Ice uncovered", "4 types uncovered"), or "No moves yet".
+ * - offensive gaps ("Ice uncovered", "4 types uncovered"), else "Full type coverage".
  * Empty for an empty team.
  */
 export function dockInsights(members: readonly TeamMember[], ctx: GameContext): DockInsight[] {
@@ -90,19 +89,15 @@ export function dockInsights(members: readonly TeamMember[], ctx: GameContext): 
       : { tone: 'good', text: 'No shared weaknesses' },
   );
 
-  if (damagingMoves(members, ctx).length === 0) {
-    insights.push({ tone: 'warn', text: 'No attacking moves yet' });
-  } else {
-    const { uncovered } = offensiveCoverage(members, ctx);
-    const [first] = uncovered;
-    insights.push(
-      first === undefined
-        ? { tone: 'good', text: 'Full type coverage' }
-        : uncovered.length === 1
-          ? { tone: 'warn', text: `${name(first)} uncovered` }
-          : { tone: 'warn', text: `${uncovered.length} types uncovered` },
-    );
-  }
+  const { uncovered } = offensiveCoverage(members, ctx);
+  const [first] = uncovered;
+  insights.push(
+    first === undefined
+      ? { tone: 'good', text: 'Full type coverage' }
+      : uncovered.length === 1
+        ? { tone: 'warn', text: `${name(first)} uncovered` }
+        : { tone: 'warn', text: `${uncovered.length} types uncovered` },
+  );
 
   const rank: Readonly<Record<InsightTone, number>> = { bad: 0, warn: 1, good: 2 };
   return insights.toSorted((a, b) => rank[a.tone] - rank[b.tone]).slice(0, MAX_DOCK_INSIGHTS);

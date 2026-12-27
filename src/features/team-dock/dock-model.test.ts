@@ -79,12 +79,12 @@ describe('dockInsights', () => {
     expect(dockInsights([], sv)).toEqual([]);
   });
 
-  it('notices a team without attacking moves', () => {
+  it('counts the types the team does not cover, even without attacking moves', () => {
     const rb = fixtureContext('red-blue');
     const passive = memberOf('gengar', 'red-blue', { uid: 'g', moveSlugs: ['hypnosis'] });
     expect(dockInsights([passive], rb)).toContainEqual({
       tone: 'warn',
-      text: 'No attacking moves yet',
+      text: '12 types uncovered',
     });
     expect(dockInsights(rbTeam().members, rb).length).toBeLessThanOrEqual(2);
   });

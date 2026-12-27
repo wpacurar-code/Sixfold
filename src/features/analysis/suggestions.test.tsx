@@ -21,9 +21,9 @@ function LiveSuggestions({ teamId }: { teamId: string }) {
   );
 }
 
-function seed(memberCount: number) {
+function seed(memberCount: number, from = 0) {
   const full = svTeam();
-  const team = { ...full, members: full.members.slice(0, memberCount) };
+  const team = { ...full, members: full.members.slice(from, from + memberCount) };
   useTeamsStore.setState({ teams: { [team.id]: team }, order: [team.id] });
   return team;
 }
@@ -58,7 +58,8 @@ describe('Suggestions', () => {
   });
 
   it('shows reasons and hides legendaries unless asked', async () => {
-    const team = seed(2);
+    // Rotom-Wash alone: Ting-Lu's types fill five of its coverage gaps.
+    const team = seed(1, 4);
     const user = userEvent.setup();
     renderWithProviders(<LiveSuggestions teamId={team.id} />);
     expect(screen.getAllByRole('list', { name: 'Why' })[0]?.textContent).toMatch(

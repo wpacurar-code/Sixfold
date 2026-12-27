@@ -36,9 +36,7 @@ describe('suggest', () => {
   });
 
   it('suggests coverage for types the team cannot hit', () => {
-    const team = [
-      memberOf('tauros-paldea-combat-breed', 'scarlet-violet', { moveSlugs: ['earthquake'] }),
-    ];
+    const team = [memberOf('tauros-paldea-combat-breed', 'scarlet-violet')];
     const sprigatito = suggest(team, sv, { limit: 100 }).find((s) => s.pokemonId === 906);
     expect(sprigatito?.reasons).toEqual([
       { kind: 'covers', type: 'Water' },

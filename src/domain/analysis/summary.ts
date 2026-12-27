@@ -1,6 +1,6 @@
 import type { StatTuple, TypeSlug } from '@/data/schema';
 import { defensiveProfile, type DefensiveProfile } from '@/domain/analysis/defense';
-import { damagingMoves, offensiveCoverage } from '@/domain/analysis/offense';
+import { offensiveCoverage } from '@/domain/analysis/offense';
 import type { GameContext } from '@/domain/context';
 import { baseStatTotal, resolvePokemon } from '@/domain/game/resolve';
 import type { TeamMember } from '@/domain/team/model';
@@ -114,8 +114,6 @@ function offenseInsights(
   ctx: GameContext,
   name: (t: TypeSlug) => string,
 ): Insight[] {
-  if (damagingMoves(members, ctx).length === 0)
-    return [{ tone: 'warn', text: 'No damaging moves yet' }];
   const { uncovered } = offensiveCoverage(members, ctx);
   if (uncovered.length === 0)
     return [{ tone: 'good', text: 'Every type is hit super-effectively' }];
