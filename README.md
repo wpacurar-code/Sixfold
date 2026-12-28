@@ -4,6 +4,8 @@ A game-aware Pokémon team builder. Pick a game, draft six from what is actually
 member with that game's mechanics, see exactly where the team is weak, and export a team card
 worth sharing.
 
+**[Try it at sixfoldteams.vercel.app](https://sixfoldteams.vercel.app)**
+
 ![Team card](docs/screenshots/card.png)
 
 ## Features
