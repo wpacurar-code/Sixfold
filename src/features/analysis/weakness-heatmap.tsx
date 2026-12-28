@@ -47,7 +47,8 @@ export function WeaknessHeatmap({ members, ctx }: WeaknessHeatmapProps) {
       }
       actions={<Legend />}
     >
-      <div className="-mx-1 overflow-x-auto px-1 pb-1">
+      {/* `relative` keeps the absolutely positioned sr-only text inside the scroll area. */}
+      <div className="relative -mx-1 overflow-x-auto px-1 pb-1">
         <table className="w-full min-w-[34rem] border-separate border-spacing-[3px] text-sm">
           <caption className="sr-only">
             Damage multiplier each team member takes from each attacking type in {ctx.game.name},

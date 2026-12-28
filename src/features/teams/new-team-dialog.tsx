@@ -15,7 +15,6 @@ import {
   DialogTitle,
   Input,
   Label,
-  ScrollArea,
 } from '@/ui';
 
 import { useTeamsList } from './hooks';
@@ -108,16 +107,14 @@ function NewTeamForm({ onDone }: { onDone: () => void }) {
           }}
         />
       </div>
-      <div className="min-h-0 flex-1 border-y border-subtle bg-bg">
-        <ScrollArea className="h-full max-h-[440px]">
-          <GameGrid
-            games={games}
-            value={gameSlug}
-            onValueChange={setGameSlug}
-            aria-label="Game"
-            className="px-6 py-4"
-          />
-        </ScrollArea>
+      <div className="relative min-h-0 flex-1 overflow-y-auto border-y border-subtle bg-bg">
+        <GameGrid
+          games={games}
+          value={gameSlug}
+          onValueChange={setGameSlug}
+          aria-label="Game"
+          className="px-6 py-4"
+        />
       </div>
       <DialogFooter className="items-center px-6 py-4">
         <p className="mr-auto hidden text-sm text-muted sm:block">

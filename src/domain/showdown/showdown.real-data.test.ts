@@ -49,6 +49,14 @@ describe('parseShowdown on the committed data', () => {
     });
   });
 
+  it('gives each Calyrex rider its own As One', () => {
+    for (const slug of ['calyrex-ice', 'calyrex-shadow']) {
+      const rider = createMember(realPokemon(sv.data, slug).id, 'm0', sv);
+      const [parsed] = parseShowdown(serializeShowdown([rider], sv.data, sv), sv).members;
+      expect(parsed?.abilityId).toBe(rider.abilityId);
+    }
+  });
+
   it('keeps the Hidden Power type on export (Sun & Moon)', () => {
     const text = 'Magnezone\nAbility: Magnet Pull\n- Thunderbolt\n- Hidden Power [Fire]';
     const [member] = parseShowdown(text, sunMoon).members;

@@ -7,6 +7,23 @@ test.describe('mobile (Pixel 7) @mobile', () => {
     await seedTeams([seeded]);
   });
 
+  for (const [width, view] of [
+    [390, 'analysis'],
+    [768, 'build'],
+    [768, 'analysis'],
+  ] as const) {
+    test(`the ${view} page fits a ${width}px screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`/teams/${seeded.id}/${view}`);
+      await expect(page.getByRole('button', { name: 'Share team' })).toBeVisible();
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
+      const name = page.getByRole('button', { name: /, rename team$/ });
+      expect((await name.boundingBox())?.width).toBeGreaterThan(60);
+    });
+  }
+
   test('dock bottom bar, filters sheet and editor are usable', async ({ page }) => {
     await page.goto(`/teams/${seeded.id}/build`);
     await expect(pokedexGrid(page)).toBeVisible();

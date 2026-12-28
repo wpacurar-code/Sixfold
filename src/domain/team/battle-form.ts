@@ -36,7 +36,8 @@ export function checkBattleForm(
   const entry = form && ctx.data.pokemon.get(form.pokemonId);
   if (!form || !entry) return { ok: false, problem: 'unknown' };
   if (!isBattleFormSupported(form, ctx.game)) return { ok: false, problem: 'unsupported' };
-  if (form.itemId !== null && member.itemId !== form.itemId) {
+  // Let's Go has Megas but no held items: the stone stays in the bag.
+  if (ctx.game.features.heldItems && form.itemId !== null && member.itemId !== form.itemId) {
     return { ok: false, problem: 'requires-item', itemId: form.itemId };
   }
   return { ok: true, form, entry };

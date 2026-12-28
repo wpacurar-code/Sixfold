@@ -59,6 +59,16 @@ test.describe('home', () => {
     });
   });
 
+  test('the new-team dialog scrolls to the oldest game', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'New team', exact: true }).click();
+    const oldest = page.getByRole('radio', { name: /Red & Blue/ });
+    await expect(oldest).not.toBeInViewport();
+    await page.getByRole('radio', { name: /Scarlet & Violet/ }).hover();
+    await page.mouse.wheel(0, 5000);
+    await expect(oldest).toBeInViewport({ ratio: 1 });
+  });
+
   test('lists seeded teams and opens one', async ({ page, seedTeams }) => {
     const seeded = svTeam();
     await seedTeams([seeded]);

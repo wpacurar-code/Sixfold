@@ -6,6 +6,7 @@ import {
   type TypeSlug,
 } from '@/data/schema';
 import type { Dataset, GameContext } from '@/domain/context';
+import { resolvePokemon } from '@/domain/game/resolve';
 import { memoizeWeak } from '@/domain/internal/memo';
 import {
   defaultEvs,
@@ -205,7 +206,8 @@ interface Header {
 
 /** `Nickname (Species) (M) @ Item`, following Showdown's disambiguation rules. */
 function parseHeader(line: string, data: Dataset): Header {
-  const at = line.indexOf(' @ ');
+  // A nickname may contain ` @ ` too; a line ending in `(Species)` or `(M)` holds no item.
+  const at = line.endsWith(')') ? -1 : line.lastIndexOf(' @ ');
   const itemText = at === -1 ? null : line.slice(at + 3).trim() || null;
   let head = (at === -1 ? line : line.slice(0, at)).trim();
   const genderMatch = /\s\((M|F)\)$/.exec(head);
@@ -366,9 +368,15 @@ function parseSet(lines: readonly string[], ctx: GameContext): SetParse {
     const value = colon === -1 ? '' : line.slice(colon + 1).trim();
     switch (key) {
       case 'ability': {
-        const abilityId = indexes.abilities.get(toID(value));
+        // Its own abilities first: both Calyrex riders have an "As One" of their own.
+        const { primary, secondary, hidden } = resolvePokemon(base, game).abilities;
+        const id = toID(value);
+        const abilityId =
+          [primary, secondary, hidden].find(
+            (own) => own !== null && toID(data.abilities.get(own)?.name ?? '') === id,
+          ) ?? indexes.abilities.get(id);
         if (abilityId !== undefined) member.abilityId = abilityId;
-        else if (toID(value) !== 'noability') warn(`unknown ability "${value}".`);
+        else if (id !== 'noability') warn(`unknown ability "${value}".`);
         break;
       }
       case 'level': {

@@ -43,7 +43,9 @@ export function BattleFormPicker({ member, ctx, onChange, entry }: BattleFormPic
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((option) => {
           const item =
-            option.form?.itemId == null ? undefined : ctx.data.items.get(option.form.itemId);
+            heldItems && option.form?.itemId != null
+              ? ctx.data.items.get(option.form.itemId)
+              : undefined;
           const checked = member.battleFormId === option.id;
           return (
             <label
@@ -59,11 +61,7 @@ export function BattleFormPicker({ member, ctx, onChange, entry }: BattleFormPic
                 className="sr-only"
                 checked={checked}
                 onChange={() => {
-                  const patch =
-                    option.form?.itemId != null && heldItems
-                      ? { battleFormId: option.id, itemId: option.form.itemId }
-                      : { battleFormId: option.id };
-                  onChange(patch);
+                  onChange({ battleFormId: option.id, ...(item && { itemId: item.id }) });
                 }}
               />
               <Sprite

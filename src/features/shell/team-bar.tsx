@@ -54,7 +54,7 @@ export function TeamBar({ teamId }: { teamId: string }) {
           aria-label="Share team"
         >
           <Share2Icon aria-hidden />
-          <span className="hidden md:inline">Share</span>
+          <span className="hidden lg:inline">Share</span>
         </Button>
       </div>
     </>

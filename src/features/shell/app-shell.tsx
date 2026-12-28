@@ -33,7 +33,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-label="Sixfold, your teams"
             className="-ml-1 flex h-9 items-center rounded-md px-1"
           >
-            <Wordmark />
+            {/* On small tablets the team name needs the logotype's room. */}
+            <Wordmark className={teamId && 'md:max-lg:[&>span]:sr-only'} />
           </Link>
           {teamId !== undefined ? (
             <Suspense fallback={<Skeleton className="h-7 w-48" />}>

@@ -37,7 +37,7 @@ export function SixfoldMark({ className }: { className?: string }) {
 }
 
 /** Mark plus logotype; the logotype is visually hidden on narrow screens. */
-export function Wordmark({ className }: { className?: string }) {
+export function Wordmark({ className }: { className?: string | undefined }) {
   return (
     <span className={cn('inline-flex items-center gap-2', className)}>
       <SixfoldMark />

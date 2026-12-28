@@ -120,6 +120,15 @@ describe('parseShowdown', () => {
     expect(members.map((m) => [m.pokemonId, m.nickname, m.gender])).toEqual(expected);
   });
 
+  it.each(['A @ B (Garchomp)', 'A @ B (Garchomp) (F)', 'A @ B (Garchomp) @ Leftovers'])(
+    'reads a nickname containing " @ ": %s',
+    (line) => {
+      const { members, warnings } = parseShowdown(line, sv);
+      expect(warnings).toEqual([]);
+      expect(members[0]).toMatchObject({ pokemonId: 445, nickname: 'A @ B' });
+    },
+  );
+
   it('skips unknown species with a warning, without throwing', () => {
     const { members, warnings } = parseShowdown(unknownSpecies, sv);
     expect(members.map((m) => m.pokemonId)).toEqual([445]);

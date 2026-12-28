@@ -54,6 +54,15 @@ describe('checkBattleForm / battlingEntry', () => {
     expect(battlingEntry(member, ctx)?.slug).toBe('charizard-mega-x');
   });
 
+  it('needs no stone in games without held items', () => {
+    const letsGo = {
+      ...ctx,
+      game: { ...ctx.game, features: { ...ctx.game.features, heldItems: false } },
+    };
+    const member = { pokemonId: 6, battleFormId: 10034, itemId: null };
+    expect(battlingEntry(member, letsGo)?.slug).toBe('charizard-mega-x');
+  });
+
   it('falls back to the base form when the battle form is not usable', () => {
     expect(battlingEntry({ pokemonId: 6, battleFormId: 10034, itemId: null }, ctx)?.slug).toBe(
       'charizard',

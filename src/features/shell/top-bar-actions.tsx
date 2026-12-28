@@ -74,11 +74,11 @@ export function TopBarActions() {
           aria-label="Open command palette"
           aria-keyshortcuts="Control+K Meta+K"
           onClick={openCommandPalette}
-          className="ml-1.5 gap-2 pr-1.5 text-muted"
+          className="ml-1.5 gap-2 text-muted lg:pr-1.5"
         >
           <SearchIcon aria-hidden />
           <span className="hidden lg:inline">Search</span>
-          <span className="inline-flex gap-0.5" aria-hidden>
+          <span className="hidden gap-0.5 lg:inline-flex" aria-hidden>
             <Kbd>{MOD}</Kbd>
             <Kbd>K</Kbd>
           </span>
